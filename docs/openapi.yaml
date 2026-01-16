@@ -1,0 +1,142 @@
+openapi: 3.0.0
+info:
+  title: Pensacola.Fit API
+  version: 1.0.0
+  description: AI Fitness Coach Backend API (Async Saga Flows)
+servers:
+  - url: http://localhost:3000/api/v1
+paths:
+  /auth/signup:
+    post:
+      summary: User signup (Firebase proxy)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: {type: string}
+                password: {type: string}
+      responses:
+        '201': {description: User created}
+
+  /users/onboard:
+    post:
+      summary: Onboard profile → Triggers async workout/nutrition sagas (poll GET /plans)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                age: {type: integer, minimum: 18}
+                weight: {type: number, minimum: 0}
+                height: {type: number, minimum: 0}
+                goals: {type: array, items: {type: string}}
+                level: {type: string, enum: [beginner, intermediate, advanced]}
+      responses:
+        '202':
+          description: Accepted - Sagas queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: {type: boolean}
+                  outboxEventIds: {type: array, items: {type: string}}
+        '400': {description: Validation error}
+        '401': {description: Unauthorized}
+
+  /workouts/plans:
+    get:
+      summary: Fetch cached/DB workout plans (userId from JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkoutPlan' }
+        '401': {description: Unauthorized}
+        '404': {description: No plans yet}
+
+  /nutrition/plans:
+    get:
+      summary: Fetch cached/DB nutrition plans (userId from JWT)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MealPlan' }
+        '401': {description: Unauthorized}
+        '404': {description: No plans yet}
+
+  /workouts/sessions:
+    post:
+      summary: Log workout session
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                planId: {type: string}
+                completed: {type: array, items: {type: object}}
+                photos: {type: array, items: {type: string}}
+      responses:
+        '201': {description: Session logged}
+
+  /notifications/subscribe:
+    post:
+      summary: Subscribe to notifications (FCM)
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fcmToken: {type: string}
+      responses:
+        '200': {description: Subscribed}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    WorkoutPlan:
+      type: object
+      required: [id, userId, name]
+      properties:
+        id: {type: string}
+        userId: {type: string}
+        name: {type: string}
+        exercises: {type: array, items: {type: object, properties: {name: string, sets: integer, reps: integer}}}
+        schedule: {type: object}
+    MealPlan:
+      type: object
+      required: [id, userId, name]
+      properties:
+        id: {type: string}
+        userId: {type: string}
+        name: {type: string}
+        meals: {type: array, items: {type: object, properties: {name: string, ingredients: {type: array, items: string}}}}
+        groceryList: {type: array, items: {type: string}}

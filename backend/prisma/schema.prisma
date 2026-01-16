@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String         @id @default(cuid())
+  firebaseUid String?        @unique
+  email       String         @unique
+  profile     Json           // {name, age, weight, height, goals: string[], fitnessLevel: 'beginner'|'intermediate'|'advanced', preferences: Json }
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  workoutPlans WorkoutPlan[]
+  mealPlans   MealPlan[]
+  progress    Progress[]
+  sessions    WorkoutSession[]
+}
+
+model WorkoutPlan {
+  id          String          @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  exercises   Json[]          // [{name: string, sets: number, reps: string, rest: number, videoUrl?: string}]
+  schedule    Json            // {durationWeeks: number, days: [{dayOfWeek: number, workouts: string[]} ]}
+  generatedAt DateTime        @default(now())
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions    WorkoutSession[]
+}
+
+model WorkoutSession {
+  id           String      @id @default(cuid())
+  planId       String
+  userId       String
+  date         DateTime
+  completedExercises Json[] // Logged [{exerciseIndex, setsCompleted: [{reps, weight?}]}]
+  duration     Int?        // minutes
+  photos       String[]    // S3 URLs for before/after/progress
+  notes        String?
+  completedAt  DateTime?
+  plan         WorkoutPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([date])
+}
+
+model MealPlan {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  meals       Json[]   // [{name: string, ingredients: string[], calories: number, macros: {protein, carbs, fat}, instructions: string}]
+  groceryList Json     // Aggregated shopping list
+  schedule    Json     // {durationDays: number, dailyMeals: [...]}
+  generatedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Progress {
+  id           String   @id @default(cuid())
+  userId       String
+  date         DateTime @default(now())
+  weight       Float?
+  bodyFat      Float?
+  measurements Json?    // {chest: number, waist: number, hips: number, etc.}
+  photos       String[] // Progress photos S3 URLs
+  notes        String?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId])
+}
+
+model OutboxEvent {
+  id           String    @id @default(cuid())
+  aggregateId  String
+  type         String
+  payload      Json
+  status       String    ///'PENDING' | 'PROCESSED' | 'FAILED'
+  attempts     Int       @default(0)
+  error        String?
+  createdAt    DateTime  @default(now())
+  processedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([aggregateId, type])
+}

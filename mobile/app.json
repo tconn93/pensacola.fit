@@ -1,0 +1,45 @@
+{
+  \"expo\": {
+    \"name\": \"Pensacola Fit\",
+    \"slug\": \"pensacola-fit\",
+    \"version\": \"1.0.0\",
+    \"orientation\": \"portrait\",
+    \"icon\": \"./assets/icon.png\",
+    \"userInterfaceStyle\": \"light\",
+    \"splash\": {
+      \"image\": \"./assets/splash.png\",
+      \"resizeMode\": \"contain\",
+      \"backgroundColor\": \"#ffffff\"
+    },
+    \"assetBundlePatterns\": [
+      \"**/*\"
+    ],
+    \"ios\": {
+      \"supportsTablet\": true,
+      \"bundleIdentifier\": \"com.pensacolafit.app\"
+    },
+    \"android\": {
+      \"adaptiveIcon\": {
+        \"foregroundImage\": \"./assets/adaptive-icon.png\",
+        \"backgroundColor\": \"#FFFFFF\"
+      },
+      \"package\": \"com.pensacolafit.app\"
+    },
+    \"web\": {
+      \"favicon\": \"./assets/favicon.png\"
+    },
+    \"scheme\": \"pensacolafit\",
+    \"extra\": {
+      \"apiUrl\": \"http://localhost:3001\"
+    },
+    \"plugins\": [
+      \"expo-router\",
+      \"@react-native-firebase/app\",
+      \"@react-native-firebase/auth\",
+      \"expo-secure-store\"
+    ],
+    \"experiments\": {
+      \"typedRoutes\": true
+    }
+  }
+}

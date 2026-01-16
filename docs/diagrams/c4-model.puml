@@ -1,0 +1,23 @@
+@startuml C4Container
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Pensacola.Fit Container Diagram
+
+Person(user, \"Gym Enthusiast\", \"Uses app for plans & tracking\")
+
+System_Boundary(c1, \"Pensacola.Fit\") {
+    System(api, \"API Backend\", \"Node/Express + Prisma\")
+    System_Ext(dbi, \"PostgreSQL\", \"User data, plans, sessions\")
+    System_Ext(redis, \"Redis\", \"Cache, queues\")
+    System_Ext(openai, \"OpenAI\", \"GPT-4o-mini\")
+    System_Ext(firebase, \"Firebase\", \"Auth & FCM notifications\")
+    
+    Rel(user, api, \"HTTPS/REST\", \"JSON\")
+    Rel(api, dbi, \"JDBC\", \"SQL\")
+    Rel(api, redis, \"TCP\", \"cache\")
+    Rel(api, openai, \"HTTPS\", \"API calls\")
+    Rel(api, firebase, \"HTTPS\", \"Auth/Notifications\")
+}
+
+@enduml
