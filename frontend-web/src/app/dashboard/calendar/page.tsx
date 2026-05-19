@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Calendar as CalendarIcon, Clock, MapPin, Video } from "lucide-react";
+import { VideoCallModal } from "@/components/video-call-modal";
 
 const EVENTS = [
   { id: "1", title: "Jane Smith - PT Session", type: "APPOINTMENT", time: "9:00 AM - 10:00 AM", location: "Main Studio" },
   { id: "2", title: "HIIT Class", type: "CLASS", time: "12:00 PM - 12:45 PM", location: "Studio B", attendees: 12 },
-  { id: "3", title: "John Doe - Check-in", type: "APPOINTMENT", time: "2:00 PM - 2:30 PM", location: "Virtual", virtual: true },
+  { id: "3", title: "John Doe - Check-in", type: "APPOINTMENT", time: "2:00 PM - 2:30 PM", location: "Virtual", virtual: true, videoRoomUrl: "https://meet.jit.si/pensacola-fit-demo-class" },
   { id: "4", title: "Upper Body WOD", type: "WORKOUT", time: "All Day", location: "Assigned" },
 ];
 
@@ -16,6 +18,7 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const today = new Date();
 
 export default function CalendarPage() {
+  const [videoCallRoomUrl, setVideoCallRoomUrl] = useState<string | null>(null);
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -100,11 +103,27 @@ export default function CalendarPage() {
                 {event.attendees && (
                   <Badge variant="outline">{event.attendees} attending</Badge>
                 )}
+                {"videoRoomUrl" in event && event.videoRoomUrl && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => setVideoCallRoomUrl(event.videoRoomUrl ?? null)}
+                  >
+                    <Video className="h-3.5 w-3.5" />
+                    Join Call
+                  </Button>
+                )}
               </div>
             </div>
           ))}
         </div>
       </div>
+
+      <VideoCallModal
+        roomUrl={videoCallRoomUrl}
+        onClose={() => setVideoCallRoomUrl(null)}
+      />
     </div>
   );
 }

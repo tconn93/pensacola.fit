@@ -10,6 +10,7 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Link } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme";
@@ -20,6 +21,7 @@ import {
   useCheckIns,
   useSubmitCheckIn,
   useBadges,
+  useCheckinStatus,
 } from "@/lib/use-progress";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -40,6 +42,7 @@ export default function ProgressDashboard() {
   const checkIns = useCheckIns();
   const submitCheckIn = useSubmitCheckIn();
   const badges = useBadges(user?.uid || null);
+  const checkinStatus = useCheckinStatus();
 
   const [weight, setWeight] = useState("");
   const [bodyFat, setBodyFat] = useState("");
@@ -54,7 +57,7 @@ export default function ProgressDashboard() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([progress.refetch(), reports.refetch(), checkIns.refetch()]);
+    await Promise.all([progress.refetch(), reports.refetch(), checkIns.refetch(), checkinStatus.refetch()]);
     setRefreshing(false);
   };
 
@@ -155,6 +158,47 @@ export default function ProgressDashboard() {
           </Card>
         </View>
 
+        {/* Check-In Streak & Status */}
+        <View className="px-5 mt-3 flex-row space-x-3">
+          <Card className="flex-1 items-center">
+            <Text className="text-sm text-gray-500">Check-In Streak</Text>
+            <Text className="text-3xl font-bold text-gray-900 mt-1">
+              {checkinStatus.data?.streak ?? "--"}
+            </Text>
+            <Text className="text-xs text-gray-400">
+              {checkinStatus.data?.streak === 1
+                ? "week"
+                : "weeks"}
+            </Text>
+          </Card>
+          <Card className="flex-1 items-center">
+            <Text className="text-sm text-gray-500">Next Check-In</Text>
+            <Text className="text-base font-bold text-gray-900 mt-2">
+              {checkinStatus.data?.nextCheckinDue
+                ? new Date(
+                    checkinStatus.data.nextCheckinDue
+                  ).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  })
+                : "--"}
+            </Text>
+            <Text className="text-xs text-gray-400">due date</Text>
+          </Card>
+        </View>
+
+        {/* Overdue Nudge Banner */}
+        {checkinStatus.data?.isOverdue && (
+          <View className="px-5 mt-3">
+            <View className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex-row items-center">
+              <Ionicons name="warning" size={20} color="#d97706" />
+              <Text className="ml-2 text-sm font-medium text-amber-800 flex-1">
+                Your coach is waiting for your check-in!
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* Log Weight */}
         <View className="px-5 mt-4">
           <Card>
@@ -191,6 +235,30 @@ export default function ProgressDashboard() {
               </TouchableOpacity>
             </View>
           </Card>
+        </View>
+
+        {/* Assessments */}
+        <View className="px-5 mt-4">
+          <Link href="/(tabs)/progress/assessments" asChild>
+            <TouchableOpacity>
+              <Card className="flex-row items-center justify-between">
+                <View className="flex-row items-center gap-3">
+                  <View className="h-10 w-10 rounded-full bg-primary/10 items-center justify-center">
+                    <Ionicons name="clipboard-outline" size={20} color={branding.primaryColor} />
+                  </View>
+                  <View>
+                    <Text className="text-base font-semibold text-gray-800">
+                      Assessments & Questionnaires
+                    </Text>
+                    <Text className="text-sm text-gray-500">
+                      Fill out intake forms from your coach
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#9ca3af" />
+              </Card>
+            </TouchableOpacity>
+          </Link>
         </View>
 
         {/* Compliance Chart */}

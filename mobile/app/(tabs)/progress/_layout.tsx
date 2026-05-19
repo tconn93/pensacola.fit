@@ -17,6 +17,10 @@ export default function ProgressLayout() {
         name="index"
         options={{ title: "Progress", headerShown: true }}
       />
+      <Stack.Screen
+        name="assessments"
+        options={{ title: "Assessments", headerShown: true }}
+      />
     </Stack>
   );
 }

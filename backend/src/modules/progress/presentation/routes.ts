@@ -13,12 +13,13 @@ import { PrismaClient } from '@prisma/client';
 import { authMiddleware, type AuthRequest } from '../../../infrastructure/middleware/auth.js';
 import { requireRole } from '../../../infrastructure/middleware/requireRole.js';
 import { validate } from '../../../infrastructure/middleware/validate.js';
-import { logProgressSchema, submitCheckInSchema, generateReportSchema } from './validators.js';
+import { auditLog } from '../../../infrastructure/middleware/audit.js';
+import { logProgressSchema, submitCheckInSchema, generateReportSchema, updateCheckinCadenceSchema, checkinStatusQuerySchema } from './validators.js';
 
 const router = Router();
 const prisma = new PrismaClient();
 
-router.get('/progress', authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.get('/progress', authMiddleware, auditLog('READ_PROGRESS', 'Progress'), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true } });
@@ -102,7 +103,91 @@ router.post('/progress/check-in', authMiddleware, validate({ body: submitCheckIn
   }
 });
 
-router.get('/progress/report', authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+// ─── CHECK-IN STATUS (client-facing) ──────────
+
+router.get('/checkin-status', authMiddleware, auditLog('VIEW_CHECKIN', 'CheckIn'), validate({ query: checkinStatusQuerySchema }), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
+    const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true, role: true } });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    // If coach requests specific client, verify relationship
+    let targetClientId = user.id;
+    if (req.query.clientId && user.role === 'COACH') {
+      const rel = await prisma.coachClient.findUnique({
+        where: { coachId_clientId: { coachId: user.id, clientId: req.query.clientId as string } },
+      });
+      if (!rel) return res.status(403).json({ error: 'Not assigned to this client' });
+      targetClientId = req.query.clientId as string;
+    }
+
+    // Get CoachClient relationship for cadence
+    const coachRel = await prisma.coachClient.findFirst({
+      where: { clientId: targetClientId, status: 'active' },
+      select: { checkinCadenceDays: true, lastCheckinReminderAt: true },
+    });
+
+    const cadenceDays = coachRel?.checkinCadenceDays ?? 7;
+
+    // Get all check-ins for streak calculation
+    const checkIns = await prisma.checkIn.findMany({
+      where: { clientId: targetClientId, isCompleted: true },
+      orderBy: { weekStart: 'desc' },
+      select: { weekStart: true, date: true },
+    });
+
+    // Calculate consecutive weekly streak
+    let streak = 0;
+    const now = new Date();
+    // Get current week's Monday as the reference point
+    const thisMonday = new Date(now);
+    thisMonday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    thisMonday.setHours(0, 0, 0, 0);
+
+    for (let i = 0; i < checkIns.length; i++) {
+      const expectedWeek = new Date(thisMonday);
+      expectedWeek.setDate(expectedWeek.getDate() - i * 7);
+      const checkInWeek = new Date(checkIns[i].weekStart);
+      checkInWeek.setHours(0, 0, 0, 0);
+      if (checkInWeek.getTime() === expectedWeek.getTime()) {
+        streak++;
+      } else if (checkInWeek.getTime() < expectedWeek.getTime()) {
+        // Gap found — stop counting
+        break;
+      }
+      // If checkInWeek > expectedWeek, skip and continue (shouldn't happen with desc ordering)
+    }
+
+    // Calculate next due date
+    const lastCheckIn = checkIns[0] ?? null;
+    const msInDay = 24 * 60 * 60 * 1000;
+    const daysSinceLast = lastCheckIn
+      ? Math.floor((now.getTime() - lastCheckIn.date.getTime()) / msInDay)
+      : null;
+    const isOverdue = daysSinceLast !== null && daysSinceLast > cadenceDays;
+
+    let nextCheckinDue: Date | null = null;
+    if (lastCheckIn) {
+      nextCheckinDue = new Date(lastCheckIn.date);
+      nextCheckinDue.setDate(nextCheckinDue.getDate() + cadenceDays);
+    }
+
+    res.json({
+      cadenceDays,
+      lastCheckinDate: lastCheckIn?.date ?? null,
+      daysSinceLastCheckin: daysSinceLast,
+      nextCheckinDue,
+      isOverdue,
+      streak,
+      totalCheckIns: checkIns.length,
+      reminderSent: !!coachRel?.lastCheckinReminderAt,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/progress/report', authMiddleware, auditLog('VIEW_REPORT', 'WeeklyReport'), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true } });
@@ -258,7 +343,7 @@ router.post('/progress/report/generate', authMiddleware, requireRole('COACH', 'A
   }
 });
 
-router.get('/progress/report/:clientId/latest', authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.get('/progress/report/:clientId/latest', authMiddleware, auditLog('VIEW_REPORT', 'WeeklyReport', (req) => req.params.clientId), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true, role: true } });
@@ -289,6 +374,93 @@ router.get('/progress/report/:clientId/latest', authMiddleware, async (req: Auth
     }
 
     res.json({ report });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── CHECK-IN CADENCE ──────────────────────────
+
+router.put('/coaches/:coachId/clients/:clientId/checkin-cadence', authMiddleware, requireRole('COACH', 'ADMIN'), validate({ body: updateCheckinCadenceSchema }), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
+    const coach = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true } });
+    if (!coach) return res.status(404).json({ error: 'Coach not found' });
+    if (coach.id !== req.params.coachId) return res.status(403).json({ error: 'Unauthorized' });
+
+    const { clientId } = req.params;
+    const { checkinCadenceDays } = req.body;
+
+    const relationship = await prisma.coachClient.findUnique({
+      where: { coachId_clientId: { coachId: coach.id, clientId } },
+    });
+    if (!relationship) return res.status(404).json({ error: 'Client relationship not found' });
+
+    const updated = await prisma.coachClient.update({
+      where: { id: relationship.id },
+      data: { checkinCadenceDays },
+    });
+
+    res.json({ message: 'Check-in cadence updated', checkinCadenceDays: updated.checkinCadenceDays });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/coaches/:coachId/checkin-compliance', authMiddleware, requireRole('COACH', 'ADMIN'), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
+    const coach = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true } });
+    if (!coach) return res.status(404).json({ error: 'Coach not found' });
+    if (coach.id !== req.params.coachId) return res.status(403).json({ error: 'Unauthorized' });
+
+    // Get all active client relationships for this coach
+    const relationships = await prisma.coachClient.findMany({
+      where: { coachId: coach.id, status: 'active' },
+      select: {
+        clientId: true,
+        checkinCadenceDays: true,
+        lastCheckinReminderAt: true,
+        client: { select: { profile: true, email: true } },
+      },
+    });
+
+    // For each relationship, find the most recent check-in date
+    const now = new Date();
+    const msInDay = 24 * 60 * 60 * 1000;
+
+    const compliance = await Promise.all(
+      relationships.map(async (rel) => {
+        const lastCheckIn = await prisma.checkIn.findFirst({
+          where: { clientId: rel.clientId },
+          orderBy: { date: 'desc' },
+          select: { date: true },
+        });
+
+        const clientName =
+          (rel.client.profile as Record<string, unknown> | null)?.name ||
+          rel.client.email;
+
+        const daysSinceLastCheckin = lastCheckIn
+          ? Math.floor((now.getTime() - lastCheckIn.date.getTime()) / msInDay)
+          : null;
+
+        const cadenceDays = rel.checkinCadenceDays || 7;
+        const isOverdue = daysSinceLastCheckin !== null && daysSinceLastCheckin > cadenceDays;
+
+        return {
+          clientId: rel.clientId,
+          clientName,
+          lastCheckinDate: lastCheckIn?.date || null,
+          daysSinceLastCheckin,
+          cadenceDays,
+          isOverdue,
+          reminderSent: !!rel.lastCheckinReminderAt,
+        };
+      }),
+    );
+
+    res.json(compliance);
   } catch (error) {
     next(error);
   }

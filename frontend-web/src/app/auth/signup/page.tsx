@@ -41,6 +41,11 @@ function SignupForm() {
   const [inviteLoading, setInviteLoading] = useState(!!inviteToken);
   const [inviteError, setInviteError] = useState('');
 
+  // Consent checkboxes
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [consentedToData, setConsentedToData] = useState(false);
+  const [consentedToMarketing, setConsentedToMarketing] = useState(false);
+
   const form = useForm<FormData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(schema) as any,
@@ -93,6 +98,25 @@ function SignupForm() {
     setError('');
     try {
       await signUp(data.email, data.password);
+
+      // Record consent (GDPR requirement)
+      try {
+        const consentRecords = [
+          { type: 'privacy_policy', version: '1.0', accepted: true },
+          { type: 'terms_of_service', version: '1.0', accepted: true },
+          { type: 'data_processing', version: '1.0', accepted: true },
+        ];
+        if (consentedToMarketing) {
+          consentRecords.push({ type: 'marketing', version: '1.0', accepted: true });
+        }
+        await fetch('/api/consent/record', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records: consentRecords }),
+        });
+      } catch {
+        // Non-critical — consent can be re-collected later
+      }
 
       // Accept the invitation if present
       if (inviteToken && inviteInfo) {
@@ -231,6 +255,56 @@ function SignupForm() {
               <p className="mt-1 text-sm text-red-600">{form.formState.errors.password.message}</p>
             )}
           </div>
+          {/* Consent Checkboxes (GDPR / HIPAA requirement) */}
+          <div className="space-y-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
+            <p className="text-sm font-medium text-gray-700">Agreements required to continue:</p>
+
+            <label className="flex items-start gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              />
+              <span className="text-sm text-gray-600">
+                I agree to the{' '}
+                <Link href="/terms" target="_blank" className="text-indigo-600 hover:underline font-medium">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link href="/privacy" target="_blank" className="text-indigo-600 hover:underline font-medium">
+                  Privacy Policy
+                </Link>
+                <span className="text-red-500 ml-0.5">*</span>
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={consentedToData}
+                onChange={(e) => setConsentedToData(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              />
+              <span className="text-sm text-gray-600">
+                I consent to the processing of my health and fitness data to provide coaching services
+                <span className="text-red-500 ml-0.5">*</span>
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer group">
+              <input
+                type="checkbox"
+                checked={consentedToMarketing}
+                onChange={(e) => setConsentedToMarketing(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              />
+              <span className="text-sm text-gray-600">
+                I&apos;d like to receive product updates and fitness tips via email (optional)
+              </span>
+            </label>
+          </div>
+
           {error && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
               {error}
@@ -238,7 +312,7 @@ function SignupForm() {
           )}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !agreedToTerms || !consentedToData}
             className="w-full text-white py-3 px-4 rounded-xl font-semibold focus:ring-2 focus:ring-offset-2 disabled:opacity-50 transition duration-200"
             style={{
               backgroundColor: brandPrimary,

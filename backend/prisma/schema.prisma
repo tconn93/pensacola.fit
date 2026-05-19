@@ -94,6 +94,7 @@ enum MessageType {
   VOICE_NOTE
   IMAGE
   FILE
+  VIDEO_CALL
 }
 
 enum PlanStatus {
@@ -122,13 +123,13 @@ model Gym {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branding         BrandingConfig?
-  teams            Team[]
-  coaches          User[]          @relation("GymCoaches")
-  clients          User[]          @relation("GymClients")
-  invitations      Invitation[]
-  communityGroups  CommunityGroup[]
-  wods             Wod[]
+  branding        BrandingConfig?
+  teams           Team[]
+  coaches         User[]           @relation("GymCoaches")
+  clients         User[]           @relation("GymClients")
+  invitations     Invitation[]
+  communityGroups CommunityGroup[]
+  wods            Wod[]
 }
 
 model Team {
@@ -145,16 +146,16 @@ model Team {
 }
 
 model User {
-  id          String   @id @default(cuid())
-  firebaseUid       String?  @unique
-  email             String   @unique
-  stripeCustomerId  String?  @unique
-  role              Role     @default(CLIENT)
-  profile     Json /// { name, age, weightKg, heightCm, goals: string[], fitnessLevel, preferences }
-  tags        String[] @default([])
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String   @id @default(cuid())
+  firebaseUid      String?  @unique
+  email            String   @unique
+  stripeCustomerId String?  @unique
+  role             Role     @default(CLIENT)
+  profile          Json /// { name, age, weightKg, heightCm, goals: string[], fitnessLevel, preferences }
+  tags             String[] @default([])
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   // Gym / Team affiliations
   gymId  String?
@@ -198,6 +199,9 @@ model User {
   dailyNutritionLogs     DailyNutritionLog[]
   groceryLists           GroceryList[]
   mealPrepTasks          MealPrepTask[]
+  recipes                Recipe[]
+  coachedRecipes         Recipe[]                  @relation("CoachRecipes")
+  fastingSessions        FastingSession[]
   checkIns               CheckIn[]                 @relation("ClientCheckIns")
   weeklyReportsClient    WeeklyReport[]            @relation("ClientReports")
   weeklyReportsCoach     WeeklyReport[]            @relation("CoachReports")
@@ -211,8 +215,12 @@ model User {
   createdChallenges      Challenge[]               @relation("ChallengeCreator")
   createdCommunityGroups CommunityGroup[]          @relation("CommunityGroupCreator")
   authoredHabits         Habit[]                   @relation("HabitCoach")
-  wods                  Wod[]
-  reactions             Reaction[]
+  wods                   Wod[]
+  reactions              Reaction[]
+  assessmentTemplates    AssessmentTemplate[]
+  assessmentResponses    AssessmentResponse[]       @relation("ClientResponses")
+  coachedResponses       AssessmentResponse[]       @relation("CoachResponses")
+  consentRecords         ConsentRecord[]
 
   @@index([email])
   @@index([firebaseUid])
@@ -222,13 +230,15 @@ model User {
 }
 
 model CoachClient {
-  id        String   @id @default(cuid())
-  coachId   String
-  clientId  String
-  status    String   @default("active") /// active | pending | archived
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                    String    @id @default(cuid())
+  coachId               String
+  clientId              String
+  status                String    @default("active") /// active | pending | archived
+  notes                 String?
+  checkinCadenceDays    Int       @default(7)
+  lastCheckinReminderAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   coach  User @relation("CoachRelation", fields: [coachId], references: [id], onDelete: Cascade)
   client User @relation("ClientRelation", fields: [clientId], references: [id], onDelete: Cascade)
@@ -292,17 +302,21 @@ model Exercise {
 // ──────────────────────────────────────────────
 
 model WorkoutPlan {
-  id          String     @id @default(cuid())
-  userId      String
-  name        String
-  description String?
-  exercises   Json[] /// [{ name, sets, reps, rest, videoUrl?, exerciseId? }]
-  schedule    Json /// { durationWeeks, days: [{ dayOfWeek, workouts }], phases?: [{ name, weekStart, weekEnd, focus, deload }] }
-  coachId     String?
-  status      PlanStatus @default(PUBLISHED)
-  isTemplate  Boolean    @default(false)
-  generatedAt DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id              String     @id @default(cuid())
+  userId          String
+  name            String
+  description     String?
+  exercises       Json[] /// [{ name, sets, reps, rest, videoUrl?, exerciseId? }]
+  schedule        Json /// { durationWeeks, days: [{ dayOfWeek, workouts }], phases?: [{ name, weekStart, weekEnd, focus, deload }] }
+  coachId         String?
+  status          PlanStatus @default(PUBLISHED)
+  isTemplate      Boolean    @default(false)
+  isSystemTemplate Boolean   @default(false)
+  difficulty      Difficulty?
+  category        String?
+  tags            String[]   @default([])
+  generatedAt     DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessions WorkoutSession[]
@@ -310,6 +324,8 @@ model WorkoutPlan {
   @@index([userId])
   @@index([coachId])
   @@index([status])
+  @@index([category])
+  @@index([isSystemTemplate])
 }
 
 model WorkoutSession {
@@ -362,25 +378,39 @@ model MealPlan {
 }
 
 model FoodEntry {
-  id          String   @id @default(cuid())
-  userId      String
-  date        DateTime /// when the food was consumed
-  mealType    String? /// breakfast | lunch | dinner | snack
-  photoUrl    String? /// S3 URL of the meal photo
-  barcode     String? /// UPC/EAN barcode
-  foodName    String
-  brandName   String?
-  servingQty  Float?
-  servingUnit String?
-  calories    Float?
-  macros      Json? /// { proteinG, carbsG, fatG, fiberG, sugarG }
-  usdaData    Json? /// Raw USDA food data if sourced from there
-  notes       String?
-  createdAt   DateTime @default(now())
+  id             String    @id @default(cuid())
+  userId         String
+  date           DateTime /// when the food was consumed
+  mealTime       DateTime? /// exact timestamp of when eaten
+  mealType       String? /// breakfast | lunch | dinner | snack
+  photoUrl       String? /// S3 URL of the meal photo
+  barcode        String? /// UPC/EAN barcode
+  foodName       String
+  brandName      String?
+  servingQty     Float?
+  servingUnit    String?
+  calories       Float?
+  macros         Json? /// { proteinG, carbsG, fatG, fiberG, sugarG }
+  usdaData       Json? /// Raw USDA food data if sourced from there
+  notes          String?
+  // Micronutrients (populated by food database scraper)
+  vitaminA_IU    Float?
+  vitaminC_mg    Float?
+  vitaminD_IU    Float?
+  calcium_mg     Float?
+  iron_mg        Float?
+  potassium_mg   Float?
+  sodium_mg      Float?
+  fiber_g        Float?
+  sugar_g        Float?
+  saturatedFat_g Float?
+  cholesterol_mg Float?
+  createdAt      DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, date])
+  @@index([userId, date, mealType])
   @@index([barcode])
 }
 
@@ -392,6 +422,9 @@ model DailyNutritionLog {
   targetMacros   Json? /// { proteinG, carbsG, fatG }
   totalCalories  Float?
   totalMacros    Json? /// { proteinG, carbsG, fatG }
+  totalFiber_g   Float?
+  totalSugar_g   Float?
+  totalSodium_mg Float?
   waterMl        Float?
   notes          String?
   createdAt      DateTime @default(now())
@@ -435,6 +468,91 @@ model MealPrepTask {
 
   @@index([userId, date])
   @@index([mealPlanId])
+}
+
+// ──────────────────────────────────────────────
+// RECIPES
+// ──────────────────────────────────────────────
+
+model Recipe {
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  ingredients   Json[] /// [{ foodEntryId?, name, quantity, unit, calories, proteinG, carbsG, fatG, fiberG }]
+  servings      Int      @default(1)
+  totalCalories Int
+  totalProteinG Float
+  totalCarbsG   Float
+  totalFatG     Float
+  instructions  String?
+  isPublic      Boolean  @default(false)
+  coachId       String?
+  userId        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coach User? @relation("CoachRecipes", fields: [coachId], references: [id])
+
+  @@index([userId])
+  @@index([isPublic])
+}
+
+// ──────────────────────────────────────────────
+// FASTING
+// ──────────────────────────────────────────────
+
+model FastingSession {
+  id          String    @id @default(cuid())
+  userId      String
+  startTime   DateTime
+  endTime     DateTime?
+  targetHours Float /// e.g., 16
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+}
+
+// ──────────────────────────────────────────────
+// FOOD DATABASE (shared food catalog)
+// ──────────────────────────────────────────────
+
+model FoodItem {
+  id             String   @id @default(cuid())
+  name           String
+  brand          String?
+  barcode        String?  @unique
+  servingSize    Float?
+  servingUnit    String?
+  calories       Float?
+  proteinG       Float?
+  carbsG         Float?
+  fatG           Float?
+  fiberG         Float?
+  sugarG         Float?
+  saturatedFat_g Float?
+  cholesterol_mg Float?
+  vitaminA_IU    Float?
+  vitaminC_mg    Float?
+  vitaminD_IU    Float?
+  calcium_mg     Float?
+  iron_mg        Float?
+  potassium_mg   Float?
+  sodium_mg      Float?
+  source         String? /// e.g., "open_food_facts", "usda", "custom_scraper"
+  sourceId       String? /// external ID for dedup
+  isVerified     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([name])
+  @@index([name, brand])
+  @@index([barcode])
+  @@index([source])
 }
 
 // ──────────────────────────────────────────────
@@ -555,6 +673,7 @@ model Message {
   type           MessageType @default(TEXT)
   content        String? /// text body
   mediaUrl       String? /// S3 URL for voice notes, images, files
+  videoRoomUrl   String? /// Jitsi Meet room URL for VIDEO_CALL messages
   metadata       Json? /// { duration, mimeType, thumbnailUrl }
   isRead         Boolean     @default(false)
   createdAt      DateTime    @default(now())
@@ -663,6 +782,7 @@ model CalendarEvent {
   endTime        DateTime
   maxAttendees   Int?
   location       String? /// Physical location or virtual meeting URL
+  videoRoomUrl   String? /// Jitsi Meet room URL for virtual sessions
   isRecurring    Boolean   @default(false)
   recurrenceRule String? /// RFC 5545 RRULE
   metadata       Json?
@@ -833,9 +953,9 @@ model GroupPost {
 model Reaction {
   id         String   @id @default(cuid())
   userId     String
-  targetType String   /// "message" | "check_in" | "post" | "challenge_entry"
+  targetType String /// "message" | "check_in" | "post" | "challenge_entry"
   targetId   String
-  emoji      String   /// "👏" | "🔥" | "💪" | "🎉" | "❤️" | "🙌"
+  emoji      String /// "👏" | "🔥" | "💪" | "🎉" | "❤️" | "🙌"
   createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1001,18 +1121,18 @@ model OutboxEvent {
 // ──────────────────────────────────────────────
 
 model Invitation {
-  id        String   @id @default(cuid())
-  gymId     String
-  coachId   String
-  email     String?
-  token     String   @unique
-  role      String   @default("CLIENT")
-  message   String?
-  status    String   @default("pending") /// pending | accepted | expired | revoked
-  expiresAt DateTime
+  id         String    @id @default(cuid())
+  gymId      String
+  coachId    String
+  email      String?
+  token      String    @unique
+  role       String    @default("CLIENT")
+  message    String?
+  status     String    @default("pending") /// pending | accepted | expired | revoked
+  expiresAt  DateTime
   acceptedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   gym   Gym  @relation(fields: [gymId], references: [id], onDelete: Cascade)
   coach User @relation("CoachInvitations", fields: [coachId], references: [id], onDelete: Cascade)
@@ -1021,4 +1141,83 @@ model Invitation {
   @@index([status, expiresAt])
   @@index([coachId])
   @@index([gymId])
+}
+
+// ──────────────────────────────────────────────
+// ASSESSMENTS & QUESTIONNAIRES
+// ──────────────────────────────────────────────
+
+model AssessmentTemplate {
+  id          String   @id @default(cuid())
+  coachId     String?
+  name        String
+  description String?
+  fields      Json     /// Array of field definitions
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  coach     User?                 @relation(fields: [coachId], references: [id], onDelete: SetNull)
+  responses AssessmentResponse[]
+
+  @@index([coachId])
+}
+
+model AssessmentResponse {
+  id          String    @id @default(cuid())
+  templateId  String
+  clientId    String
+  coachId     String
+  responses   Json      /// Map of fieldId -> answer value
+  submittedAt DateTime  @default(now())
+  reviewedAt  DateTime?
+  coachNotes  String?
+
+  template AssessmentTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  client   User               @relation("ClientResponses", fields: [clientId], references: [id], onDelete: Cascade)
+  coach    User               @relation("CoachResponses", fields: [coachId], references: [id])
+
+  @@index([templateId])
+  @@index([clientId])
+  @@index([coachId])
+}
+
+// ──────────────────────────────────────────────
+// AUDIT LOG (GDPR/HIPAA compliance)
+// ──────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String   /// who performed the action (User.id or "system")
+  action     String   /// "READ_PROGRESS", "EXPORT_DATA", "DELETE_USER", "VIEW_CHECKIN", etc.
+  resource   String   /// "Progress:userId", "WorkoutSession:sessionId", etc.
+  resourceId String?  /// the specific record ID accessed
+  ipAddress  String   /// requester's IP
+  userAgent  String?  /// browser/app info
+  metadata   Json?    /// any additional context
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([resource, resourceId])
+  @@index([createdAt])
+}
+
+// ──────────────────────────────────────────────
+// CONSENT RECORDS (GDPR compliance)
+// ──────────────────────────────────────────────
+
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   /// "privacy_policy", "terms_of_service", "data_processing", "marketing"
+  version   String   /// "1.0" — increment when policy changes
+  accepted  Boolean
+  ipAddress String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, version])
+  @@index([userId])
 }

@@ -1,45 +1,52 @@
 {
-  \"expo\": {
-    \"name\": \"Pensacola Fit\",
-    \"slug\": \"pensacola-fit\",
-    \"version\": \"1.0.0\",
-    \"orientation\": \"portrait\",
-    \"icon\": \"./assets/icon.png\",
-    \"userInterfaceStyle\": \"light\",
-    \"splash\": {
-      \"image\": \"./assets/splash.png\",
-      \"resizeMode\": \"contain\",
-      \"backgroundColor\": \"#ffffff\"
+  "expo": {
+    "name": "Pensacola Fit",
+    "slug": "pensacola-fit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
     },
-    \"assetBundlePatterns\": [
-      \"**/*\"
+    "assetBundlePatterns": [
+      "**/*"
     ],
-    \"ios\": {
-      \"supportsTablet\": true,
-      \"bundleIdentifier\": \"com.pensacolafit.app\"
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pensacolafit.app"
     },
-    \"android\": {
-      \"adaptiveIcon\": {
-        \"foregroundImage\": \"./assets/adaptive-icon.png\",
-        \"backgroundColor\": \"#FFFFFF\"
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
       },
-      \"package\": \"com.pensacolafit.app\"
+      "package": "com.pensacolafit.app"
     },
-    \"web\": {
-      \"favicon\": \"./assets/favicon.png\"
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
-    \"scheme\": \"pensacolafit\",
-    \"extra\": {
-      \"apiUrl\": \"http://localhost:3001\"
+    "scheme": "pensacolafit",
+    "extra": {
+      "apiUrl": "http://localhost:3001"
     },
-    \"plugins\": [
-      \"expo-router\",
-      \"@react-native-firebase/app\",
-      \"@react-native-firebase/auth\",
-      \"expo-secure-store\"
+    "plugins": [
+      "expo-router",
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#1a73e8"
+        }
+      ]
     ],
-    \"experiments\": {
-      \"typedRoutes\": true
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }

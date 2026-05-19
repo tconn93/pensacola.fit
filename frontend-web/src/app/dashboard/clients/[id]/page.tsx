@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { useClient, useUpdateClient, useUpdateClientTags } from "@/lib/hooks/use-clients";
+import { useClient, useUpdateClient, useUpdateClientTags, useCheckinCompliance, useUpdateCheckinCadence } from "@/lib/hooks/use-clients";
+import { useCoachProfile } from "@/lib/hooks/use-coach";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectItem } from "@/components/ui/select";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ProgramCard } from "@/components/dashboard/program-card";
 import {
@@ -23,8 +25,19 @@ import {
   X,
   Save,
   Loader2,
+  Clock,
+  AlertTriangle,
+  Download,
+  FileText,
+  FileSpreadsheet,
+  ClipboardList,
+  CheckCircle,
+  Send,
 } from "lucide-react";
 import Link from "next/link";
+import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { useClientResponses, useTemplates, useAssignTemplate } from "@/lib/hooks/use-assessments";
 
 export default function ClientDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,6 +51,111 @@ export default function ClientDetailPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [newTag, setNewTag] = useState("");
   const [editingTags, setEditingTags] = useState(false);
+
+  // Export state
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportType, setExportType] = useState<"progress" | "workouts" | "nutrition" | "report" | null>(null);
+  const [exportFromDate, setExportFromDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 90);
+    return d.toISOString().slice(0, 10);
+  });
+  const [exportToDate, setExportToDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [exportWeekStart, setExportWeekStart] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  });
+
+  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+  const handleExportSelect = (type: "progress" | "workouts" | "nutrition" | "report") => {
+    setExportType(type);
+    setExportDialogOpen(true);
+  };
+
+  const handleExportDownload = () => {
+    if (!exportType || !client) return;
+
+    const token = localStorage.getItem("token");
+    let url = "";
+
+    if (exportType === "report") {
+      url = `${apiBase}/api/export/report/pdf?userId=${client.id}&weekStart=${exportWeekStart}`;
+    } else {
+      const endpoint = exportType === "progress" ? "progress" : exportType === "workouts" ? "workouts" : "nutrition";
+      url = `${apiBase}/api/export/${endpoint}/csv?userId=${client.id}&from=${exportFromDate}&to=${exportToDate}`;
+    }
+
+    // Use fetch to download with auth header
+    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => {
+        if (!res.ok) throw new Error("Export failed");
+        return res.blob();
+      })
+      .then((blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        const ext = exportType === "report" ? "pdf" : "csv";
+        const label = exportType === "progress" ? "progress-data" : exportType === "workouts" ? "workout-data" : exportType === "nutrition" ? "nutrition-data" : "weekly-report";
+        a.download = `${label}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(blobUrl);
+        setExportDialogOpen(false);
+        addToast({ title: "Export downloaded", variant: "success" });
+      })
+      .catch(() => {
+        addToast({ title: "Export failed", variant: "destructive" });
+      });
+  };
+
+  // Check-in cadence & compliance
+  const { data: coachProfile } = useCoachProfile();
+  const coachId = coachProfile?.id;
+  const { data: complianceData } = useCheckinCompliance(coachId ?? "");
+  const updateCadence = useUpdateCheckinCadence(coachId ?? "");
+
+  const clientCompliance = complianceData?.find((c) => c.clientId === id);
+
+  const cadenceOptions = [
+    { value: "1", label: "Daily" },
+    { value: "3", label: "Every 3 days" },
+    { value: "7", label: "Weekly" },
+    { value: "14", label: "Every 2 weeks" },
+  ];
+
+  const handleCadenceChange = async (value: string) => {
+    await updateCadence.mutateAsync({
+      clientId: id,
+      checkinCadenceDays: parseInt(value),
+    });
+    addToast({ title: "Check-in cadence updated", variant: "success" });
+  };
+
+  // Assessments
+  const { data: responses } = useClientResponses(id);
+  const { data: templates } = useTemplates();
+  const assignTemplate = useAssignTemplate();
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+
+  const handleAssignTemplate = async () => {
+    if (!selectedTemplateId) return;
+    try {
+      await assignTemplate.mutateAsync({
+        templateId: selectedTemplateId,
+        clientIds: [id],
+      });
+      setAssignDialogOpen(false);
+      setSelectedTemplateId("");
+      addToast({ title: "Assessment assigned", variant: "success" });
+    } catch {
+      addToast({ title: "Failed to assign", variant: "destructive" });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -127,6 +245,30 @@ export default function ClientDetailPage() {
             </div>
           </div>
           <div className="flex gap-2">
+            <DropdownMenu
+              trigger={
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Download className="h-4 w-4" /> Export
+                </Button>
+              }
+              align="right"
+            >
+              <DropdownMenuLabel>CSV Exports</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => handleExportSelect("progress")}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Export Progress (CSV)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportSelect("workouts")}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Export Workouts (CSV)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExportSelect("nutrition")}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Export Nutrition (CSV)
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>PDF Report</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => handleExportSelect("report")}>
+                <FileText className="h-4 w-4 mr-2" /> Export Weekly Report (PDF)
+              </DropdownMenuItem>
+            </DropdownMenu>
             <Link href={`/dashboard/messages?client=${client.id}`}>
               <Button variant="outline" size="sm" className="gap-2">
                 <MessageSquare className="h-4 w-4" /> Message
@@ -151,6 +293,7 @@ export default function ClientDetailPage() {
           <TabsTrigger value="programs">Programs</TabsTrigger>
           <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
           <TabsTrigger value="progress">Progress</TabsTrigger>
+          <TabsTrigger value="assessments">Assessments</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -227,6 +370,88 @@ export default function ClientDetailPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Check-In Status */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CalendarCheck className="h-5 w-5" />
+                  Check-In Status
+                </CardTitle>
+                <CardDescription>
+                  Cadence, last check-in, and overdue alerts
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Cadence dropdown */}
+                <div className="space-y-1.5">
+                  <label className="text-sm text-muted-foreground">
+                    Check-In Cadence
+                  </label>
+                  <Select
+                    value={
+                      clientCompliance?.cadenceDays?.toString() ?? "7"
+                    }
+                    onValueChange={handleCadenceChange}
+                    disabled={updateCadence.isPending}
+                  >
+                    {cadenceOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </Select>
+                </div>
+
+                {/* Last check-in date */}
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Last Check-In</span>
+                  <span className="font-medium">
+                    {clientCompliance?.lastCheckinDate
+                      ? new Date(
+                          clientCompliance.lastCheckinDate
+                        ).toLocaleDateString()
+                      : "Never"}
+                  </span>
+                </div>
+
+                {/* Days since last */}
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    Days Since Last
+                  </span>
+                  <span className="font-medium">
+                    {clientCompliance?.daysSinceLastCheckin !== null &&
+                    clientCompliance?.daysSinceLastCheckin !== undefined
+                      ? clientCompliance.daysSinceLastCheckin
+                      : "--"}
+                  </span>
+                </div>
+
+                {/* Overdue badge */}
+                {clientCompliance?.isOverdue && (
+                  <div className="flex items-center gap-2 rounded-md bg-red-50 border border-red-200 px-3 py-2">
+                    <AlertTriangle className="h-4 w-4 text-red-500" />
+                    <span className="text-sm font-medium text-red-700">
+                      Overdue —{" "}
+                      {clientCompliance.daysSinceLastCheckin
+                        ? `${clientCompliance.daysSinceLastCheckin - (clientCompliance.cadenceDays || 7)} day(s) past cadence`
+                        : "No check-in submitted"}
+                    </span>
+                  </div>
+                )}
+
+                {/* Reminder sent indicator */}
+                {clientCompliance?.reminderSent && (
+                  <div className="flex items-center gap-2 rounded-md bg-blue-50 border border-blue-200 px-3 py-2">
+                    <Clock className="h-4 w-4 text-blue-500" />
+                    <span className="text-sm text-blue-700">
+                      Reminder sent today
+                    </span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
 
@@ -288,7 +513,170 @@ export default function ClientDetailPage() {
             </p>
           </div>
         </TabsContent>
+
+        <TabsContent value="assessments" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold">Assessment Responses</h3>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              onClick={() => setAssignDialogOpen(true)}
+            >
+              <Send className="h-4 w-4" /> Assign Assessment
+            </Button>
+          </div>
+
+          {responses && responses.length > 0 ? (
+            <div className="space-y-3">
+              {responses.map((response) => (
+                <Card key={response.id}>
+                  <CardContent className="pt-4">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-medium text-sm">
+                            {response.template?.name ?? "Assessment"}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Submitted: {new Date(response.submittedAt).toLocaleDateString()}
+                        </p>
+                        {response.reviewedAt && (
+                          <p className="text-xs text-muted-foreground">
+                            Reviewed: {new Date(response.reviewedAt).toLocaleDateString()}
+                          </p>
+                        )}
+                      </div>
+                      <Badge variant={response.reviewedAt ? "success" : "warning"}>
+                        {response.reviewedAt ? (
+                          <span className="flex items-center gap-1">
+                            <CheckCircle className="h-3 w-3" /> Reviewed
+                          </span>
+                        ) : (
+                          "Submitted"
+                        )}
+                      </Badge>
+                    </div>
+                    {response.coachNotes && (
+                      <p className="text-sm text-muted-foreground mt-2 border-t pt-2">
+                        <span className="font-medium">Notes:</span> {response.coachNotes}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-10 text-muted-foreground">
+              <ClipboardList className="h-12 w-12 mx-auto mb-3 text-gray-300" />
+              <p className="text-sm">No assessments submitted yet.</p>
+              <p className="text-xs mt-1">Assign a form to get started.</p>
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
+
+      {/* Assign Assessment Dialog */}
+      <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
+        <DialogContent>
+          <DialogHeader onClose={() => setAssignDialogOpen(false)}>
+            <DialogTitle>Assign Assessment</DialogTitle>
+            <DialogDescription>
+              Select a form to send to this client.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="p-6 pt-0 space-y-3">
+            <div>
+              <label className="text-sm font-medium block mb-1">Template</label>
+              <Select
+                value={selectedTemplateId}
+                onValueChange={setSelectedTemplateId}
+                placeholder="Select a form..."
+              >
+                {(templates ?? []).map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name} {t.isDefault ? "(Default)" : ""}
+                  </SelectItem>
+                ))}
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAssignDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAssignTemplate}
+              disabled={!selectedTemplateId || assignTemplate.isPending}
+            >
+              {assignTemplate.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Send"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Export Dialog */}
+      <Dialog open={exportDialogOpen} onOpenChange={setExportDialogOpen}>
+        <DialogContent>
+          <DialogHeader
+            onClose={() => setExportDialogOpen(false)}
+          >
+            <DialogTitle>
+              Export {exportType === "progress" ? "Progress" : exportType === "workouts" ? "Workouts" : exportType === "nutrition" ? "Nutrition" : "Weekly Report"}
+            </DialogTitle>
+            <DialogDescription>
+              {exportType === "report"
+                ? "Select the week start date for the report."
+                : "Select a date range for the export."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="px-6 py-4 space-y-4">
+            {exportType === "report" ? (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Week Start (Monday)</label>
+                <Input
+                  type="date"
+                  value={exportWeekStart}
+                  onChange={(e) => setExportWeekStart(e.target.value)}
+                />
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">From</label>
+                  <Input
+                    type="date"
+                    value={exportFromDate}
+                    onChange={(e) => setExportFromDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">To</label>
+                  <Input
+                    type="date"
+                    value={exportToDate}
+                    onChange={(e) => setExportToDate(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExportDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleExportDownload}>
+              <Download className="h-4 w-4 mr-2" /> Download
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

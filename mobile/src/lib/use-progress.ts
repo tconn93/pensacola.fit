@@ -191,3 +191,23 @@ export function useBadges(userId: string | null) {
     enabled: !!token && !!userId,
   });
 }
+
+export interface CheckinStatus {
+  cadenceDays: number;
+  lastCheckinDate: string | null;
+  daysSinceLastCheckin: number | null;
+  nextCheckinDue: string | null;
+  isOverdue: boolean;
+  streak: number;
+  totalCheckIns: number;
+  reminderSent: boolean;
+}
+
+export function useCheckinStatus() {
+  const { token } = useAuth();
+  return useQuery({
+    queryKey: ["checkin-status"],
+    queryFn: () => apiFetch<CheckinStatus>("/api/checkin-status", token),
+    enabled: !!token,
+  });
+}

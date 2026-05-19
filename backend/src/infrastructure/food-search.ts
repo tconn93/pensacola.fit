@@ -35,6 +35,20 @@ export interface FoodResult {
   imageUrl?: string;
   /** Raw source for attribution */
   source: 'open_food_facts';
+  /** Micronutrients per serving (when available from OFF) */
+  micronutrients?: {
+    fiberG?: number;
+    sugarG?: number;
+    saturatedFatG?: number;
+    cholesterolMg?: number;
+    sodiumMg?: number;
+    vitaminA_IU?: number;
+    vitaminC_mg?: number;
+    vitaminD_IU?: number;
+    calcium_mg?: number;
+    iron_mg?: number;
+    potassium_mg?: number;
+  };
 }
 
 export interface FoodSearchResponse {
@@ -162,6 +176,36 @@ function mapProduct(product: OFFProduct): FoodResult {
       fatG: fat != null ? Math.round(fat * 10) / 10 : 0,
       fiberG: fiber != null ? Math.round(fiber * 10) / 10 : undefined,
       sugarG: sugar != null ? Math.round(sugar * 10) / 10 : undefined,
+    };
+  }
+
+  // Extract micronutrients when available from OFF
+  const saturatedFat = nutriments['saturated-fat_serving'] ?? nutriments['saturated-fat_100g'];
+  const sodium = nutriments['sodium_serving'] ?? nutriments['sodium_100g'];
+  const cholesterol = nutriments['cholesterol_serving'] ?? nutriments['cholesterol_100g'];
+  const vitaminA = nutriments['vitamin-a_serving'] ?? nutriments['vitamin-a_100g'];
+  const vitaminC = nutriments['vitamin-c_serving'] ?? nutriments['vitamin-c_100g'];
+  const vitaminD = nutriments['vitamin-d_serving'] ?? nutriments['vitamin-d_100g'];
+  const calcium = nutriments['calcium_serving'] ?? nutriments['calcium_100g'];
+  const iron = nutriments['iron_serving'] ?? nutriments['iron_100g'];
+  const potassium = nutriments['potassium_serving'] ?? nutriments['potassium_100g'];
+
+  const hasMicros = saturatedFat != null || sodium != null || cholesterol != null || fiber != null || sugar != null
+    || vitaminA != null || vitaminC != null || vitaminD != null || calcium != null || iron != null || potassium != null;
+
+  if (hasMicros) {
+    result.micronutrients = {
+      fiberG: fiber != null ? Math.round(fiber * 10) / 10 : undefined,
+      sugarG: sugar != null ? Math.round(sugar * 10) / 10 : undefined,
+      saturatedFatG: saturatedFat != null ? Math.round(saturatedFat * 10) / 10 : undefined,
+      cholesterolMg: cholesterol != null ? Math.round(cholesterol * 10) / 10 : undefined,
+      sodiumMg: sodium != null ? Math.round(sodium * 1000 * 10) / 10 : undefined, // OFF stores sodium in grams, convert to mg
+      vitaminA_IU: vitaminA != null ? Math.round(vitaminA * 10) / 10 : undefined,
+      vitaminC_mg: vitaminC != null ? Math.round(vitaminC * 10) / 10 : undefined,
+      vitaminD_IU: vitaminD != null ? Math.round(vitaminD * 10) / 10 : undefined,
+      calcium_mg: calcium != null ? Math.round(calcium * 10) / 10 : undefined,
+      iron_mg: iron != null ? Math.round(iron * 10) / 10 : undefined,
+      potassium_mg: potassium != null ? Math.round(potassium * 10) / 10 : undefined,
     };
   }
 

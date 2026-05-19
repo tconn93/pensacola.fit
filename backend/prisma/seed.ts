@@ -3369,6 +3369,871 @@ const habitTemplates: HabitTemplate[] = [
 ];
 
 // ──────────────────────────────────────────────
+// SYSTEM WORKOUT TEMPLATES (30 pre-built programs)
+// ──────────────────────────────────────────────
+
+interface TemplateExercise {
+  name: string;
+  sets: number;
+  reps: string;
+  restSeconds: number;
+}
+
+interface TemplateDay {
+  dayOfWeek: number;
+  workouts: string[];
+}
+
+interface TemplateSchedule {
+  durationWeeks: number;
+  days: TemplateDay[];
+}
+
+interface SystemTemplateDef {
+  name: string;
+  description: string;
+  category: string;
+  tags: string[];
+  difficulty: Difficulty;
+  exercises: TemplateExercise[];
+  schedule: TemplateSchedule;
+}
+
+const systemTemplates: SystemTemplateDef[] = [
+  // ═══ STRENGTH (6) ═══
+  {
+    name: 'Starting Strength',
+    description: 'The classic beginner barbell program by Mark Rippetoe. Build a foundation of strength with three compound lifts per workout, three days per week. Linear progression means you add weight every session. Perfect for anyone new to barbell training or returning after a long layoff.',
+    category: 'strength',
+    tags: ['full_body', 'barbell', 'beginner', 'compound_lifts'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Barbell Squat', sets: 3, reps: '5', restSeconds: 120 },
+      { name: 'Barbell Bench Press', sets: 3, reps: '5', restSeconds: 120 },
+      { name: 'Conventional Deadlift', sets: 1, reps: '5', restSeconds: 180 },
+      { name: 'Barbell Overhead Press', sets: 3, reps: '5', restSeconds: 120 },
+      { name: 'Barbell Row', sets: 3, reps: '5', restSeconds: 90 },
+      { name: 'Pull-Up', sets: 3, reps: '8', restSeconds: 90 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Workout A: Squat, Bench Press, Deadlift'] },
+        { dayOfWeek: 3, workouts: ['Workout B: Squat, Overhead Press, Barbell Row'] },
+        { dayOfWeek: 5, workouts: ['Workout A: Squat, Bench Press, Deadlift'] },
+      ],
+    },
+  },
+  {
+    name: '5/3/1 Foundation',
+    description: 'Jim Wendler\'s proven strength program for intermediate lifters. Four training days per week with a focus on one main lift each day plus assistance work. Uses percentage-based progression with built-in deload weeks. Ideal for those who have exhausted linear progression gains.',
+    category: 'strength',
+    tags: ['full_body', 'barbell', 'intermediate', 'powerlifting'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Bench Press', sets: 3, reps: '5/3/1+', restSeconds: 180 },
+      { name: 'Dumbbell Bench Press', sets: 5, reps: '10', restSeconds: 60 },
+      { name: 'Dumbbell Row', sets: 5, reps: '10', restSeconds: 60 },
+      { name: 'Face Pull', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Conventional Deadlift', sets: 3, reps: '5/3/1+', restSeconds: 180 },
+      { name: 'Barbell Squat', sets: 5, reps: '10', restSeconds: 90 },
+      { name: 'Hanging Knee Raise', sets: 5, reps: '12', restSeconds: 60 },
+      { name: 'Barbell Overhead Press', sets: 3, reps: '5/3/1+', restSeconds: 180 },
+      { name: 'Dumbbell Lateral Raise', sets: 5, reps: '15', restSeconds: 45 },
+      { name: 'Barbell Row', sets: 5, reps: '10', restSeconds: 60 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Upper: Bench Press 5/3/1 + Assistance'] },
+        { dayOfWeek: 2, workouts: ['Lower: Deadlift 5/3/1 + Assistance'] },
+        { dayOfWeek: 4, workouts: ['Upper: Overhead Press 5/3/1 + Assistance'] },
+        { dayOfWeek: 5, workouts: ['Lower: Squat 5/3/1 + Assistance'] },
+      ],
+    },
+  },
+  {
+    name: 'Wendler\'s 5/3/1',
+    description: 'The full Wendler 5/3/1 program with Boring But Big (BBB) assistance template. Advanced strength programming with periodized percentages across 4-week cycles. Each mesocycle builds to an AMRAP set that pushes your limits while managing fatigue intelligently.',
+    category: 'strength',
+    tags: ['full_body', 'barbell', 'advanced', 'powerlifting', 'periodized'],
+    difficulty: 'ADVANCED',
+    exercises: [
+      { name: 'Barbell Bench Press', sets: 3, reps: '5/3/1+', restSeconds: 180 },
+      { name: 'Dumbbell Bench Press', sets: 5, reps: '10', restSeconds: 60 },
+      { name: 'Barbell Row', sets: 5, reps: '10', restSeconds: 60 },
+      { name: 'Face Pull', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Barbell Squat', sets: 3, reps: '5/3/1+', restSeconds: 180 },
+      { name: 'Conventional Deadlift', sets: 5, reps: '10', restSeconds: 90 },
+      { name: 'Hanging Knee Raise', sets: 5, reps: '12', restSeconds: 60 },
+      { name: 'Barbell Overhead Press', sets: 3, reps: '5/3/1+', restSeconds: 180 },
+      { name: 'Dumbbell Lateral Raise', sets: 5, reps: '15', restSeconds: 45 },
+      { name: 'Pull-Up', sets: 5, reps: '10', restSeconds: 60 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Upper: Bench 5/3/1 + BBB'] },
+        { dayOfWeek: 2, workouts: ['Lower: Squat 5/3/1 + BBB'] },
+        { dayOfWeek: 4, workouts: ['Upper: Press 5/3/1 + BBB'] },
+        { dayOfWeek: 5, workouts: ['Lower: Deadlift 5/3/1 + BBB'] },
+      ],
+    },
+  },
+  {
+    name: 'StrongLifts 5x5',
+    description: 'The iconic beginner strength program built around five sets of five reps on the core barbell lifts. Simple, brutally effective, and proven by millions of lifters. Three non-consecutive training days per week with alternating A/B workouts. Add 2.5-5 lbs every session while the bar keeps moving.',
+    category: 'strength',
+    tags: ['full_body', 'barbell', 'beginner', 'compound_lifts', '5x5'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Barbell Squat', sets: 5, reps: '5', restSeconds: 120 },
+      { name: 'Barbell Bench Press', sets: 5, reps: '5', restSeconds: 120 },
+      { name: 'Barbell Row', sets: 5, reps: '5', restSeconds: 90 },
+      { name: 'Barbell Overhead Press', sets: 5, reps: '5', restSeconds: 120 },
+      { name: 'Conventional Deadlift', sets: 1, reps: '5', restSeconds: 180 },
+      { name: 'Pull-Up', sets: 3, reps: '8', restSeconds: 90 },
+      { name: 'Dumbbell Bicep Curl', sets: 3, reps: '10', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Workout A: Squat, Bench, Row'] },
+        { dayOfWeek: 3, workouts: ['Workout B: Squat, Press, Deadlift'] },
+        { dayOfWeek: 5, workouts: ['Workout A: Squat, Bench, Row'] },
+      ],
+    },
+  },
+  {
+    name: 'Powerlifting Prep',
+    description: 'Competition-focused powerlifting program for advanced lifters preparing for a meet. Heavy emphasis on the competition lifts (Squat, Bench, Deadlift) with variations to address weak points. Includes overload work, competition practice singles, and accessory work tailored to each lift.',
+    category: 'strength',
+    tags: ['powerlifting', 'barbell', 'advanced', 'competition', 'SBD'],
+    difficulty: 'ADVANCED',
+    exercises: [
+      { name: 'Barbell Squat', sets: 5, reps: '3-5', restSeconds: 180 },
+      { name: 'Box Squat', sets: 4, reps: '5', restSeconds: 120 },
+      { name: 'Leg Press', sets: 4, reps: '8', restSeconds: 90 },
+      { name: 'Barbell Bench Press', sets: 5, reps: '3-5', restSeconds: 180 },
+      { name: 'Close-Grip Barbell Bench Press', sets: 4, reps: '6', restSeconds: 120 },
+      { name: 'Dumbbell Lateral Raise', sets: 4, reps: '12', restSeconds: 60 },
+      { name: 'Conventional Deadlift', sets: 5, reps: '2-3', restSeconds: 180 },
+      { name: 'Romanian Deadlift', sets: 4, reps: '6', restSeconds: 120 },
+      { name: 'Barbell Row', sets: 4, reps: '8', restSeconds: 90 },
+      { name: 'Hip Thrust', sets: 4, reps: '10', restSeconds: 90 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Squat Day: Competition Squat + Variations'] },
+        { dayOfWeek: 2, workouts: ['Bench Day: Competition Bench + Variations'] },
+        { dayOfWeek: 4, workouts: ['Deadlift Day: Competition Deadlift + Variations'] },
+        { dayOfWeek: 5, workouts: ['Accessory: Weak Point Training'] },
+      ],
+    },
+  },
+  {
+    name: 'Daily Dose Deadlift',
+    description: 'A unique approach to building deadlift strength through daily submaximal practice. Lift moderate weights (70-80% of max) for low reps every day, reinforcing perfect technique while systematically building strength. Based on Bulgarian-style frequency training adapted for the deadlift.',
+    category: 'strength',
+    tags: ['deadlift', 'barbell', 'intermediate', 'daily_training', 'posterior_chain'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Conventional Deadlift', sets: 3, reps: '1-3', restSeconds: 180 },
+      { name: 'Pull-Up', sets: 4, reps: '8', restSeconds: 90 },
+      { name: 'Face Pull', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Barbell Squat', sets: 3, reps: '5', restSeconds: 120 },
+      { name: 'Hip Thrust', sets: 3, reps: '10', restSeconds: 90 },
+      { name: 'Hollow Body Hold', sets: 3, reps: '30 sec', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Deadlift: 3x1-3 @ 75%'] },
+        { dayOfWeek: 2, workouts: ['Deadlift: 3x1-3 @ 75%'] },
+        { dayOfWeek: 3, workouts: ['Deadlift: 3x1-3 @ 75%'] },
+        { dayOfWeek: 4, workouts: ['Deadlift: 3x1-3 @ 75%'] },
+        { dayOfWeek: 5, workouts: ['Deadlift: 3x1-3 @ 75%'] },
+      ],
+    },
+  },
+
+  // ═══ HYPERTROPHY (6) ═══
+  {
+    name: 'Push/Pull/Legs Split',
+    description: 'The definitive hypertrophy split for intermediate lifters. Train six days per week, hitting each muscle group twice for maximum growth stimulus. Push days cover chest, shoulders, and triceps. Pull days target back and biceps. Leg days build quads, hamstrings, and calves. Higher volume drives muscle growth.',
+    category: 'hypertrophy',
+    tags: ['PPL', 'intermediate', 'muscle_building', '6x_week', 'bodybuilding'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Bench Press', sets: 4, reps: '8-10', restSeconds: 90 },
+      { name: 'Incline Dumbbell Bench Press', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Dumbbell Lateral Raise', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Tricep Pushdown', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Pull-Up', sets: 4, reps: '8-10', restSeconds: 90 },
+      { name: 'Barbell Row', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Face Pull', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Barbell Bicep Curl', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Barbell Squat', sets: 4, reps: '8-10', restSeconds: 120 },
+      { name: 'Leg Press', sets: 4, reps: '12-15', restSeconds: 90 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Push A: Chest, Shoulders, Triceps'] },
+        { dayOfWeek: 2, workouts: ['Pull A: Back, Biceps, Rear Delts'] },
+        { dayOfWeek: 3, workouts: ['Legs A: Quads, Hamstrings, Calves'] },
+        { dayOfWeek: 4, workouts: ['Push B: Chest, Shoulders, Triceps'] },
+        { dayOfWeek: 5, workouts: ['Pull B: Back, Biceps, Rear Delts'] },
+        { dayOfWeek: 6, workouts: ['Legs B: Quads, Hamstrings, Calves'] },
+      ],
+    },
+  },
+  {
+    name: 'Upper/Lower Split',
+    description: 'Efficient four-day hypertrophy split alternating between upper and lower body training. Perfect for intermediate lifters who want solid muscle growth without training six days per week. Each muscle group gets hit twice weekly with moderate to high volume.',
+    category: 'hypertrophy',
+    tags: ['upper_lower', 'intermediate', 'muscle_building', '4x_week'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Bench Press', sets: 4, reps: '8-10', restSeconds: 90 },
+      { name: 'Barbell Row', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Pull-Up', sets: 3, reps: '10', restSeconds: 90 },
+      { name: 'Dumbbell Lateral Raise', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Barbell Bicep Curl', sets: 3, reps: '12', restSeconds: 45 },
+      { name: 'Barbell Squat', sets: 4, reps: '8-10', restSeconds: 120 },
+      { name: 'Romanian Deadlift', sets: 4, reps: '10-12', restSeconds: 90 },
+      { name: 'Leg Press', sets: 3, reps: '12-15', restSeconds: 90 },
+      { name: 'Standing Calf Raise', sets: 4, reps: '15-20', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Upper A: Chest, Back, Shoulders, Arms'] },
+        { dayOfWeek: 2, workouts: ['Lower A: Quads, Hamstrings, Calves'] },
+        { dayOfWeek: 4, workouts: ['Upper B: Chest, Back, Shoulders, Arms'] },
+        { dayOfWeek: 5, workouts: ['Lower B: Quads, Hamstrings, Calves'] },
+      ],
+    },
+  },
+  {
+    name: 'Bro Split',
+    description: 'Classic bodybuilding split training each muscle group once per week with maximum volume. Each day is dedicated to one or two muscle groups, allowing for extreme focus and pump. Five training days per week with weekends off for recovery. Followed by generations of bodybuilders for packing on size.',
+    category: 'hypertrophy',
+    tags: ['bodybuilding', 'intermediate', 'bro_split', '5x_week', 'isolation'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Bench Press', sets: 4, reps: '8-12', restSeconds: 90 },
+      { name: 'Incline Dumbbell Bench Press', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Chest Fly', sets: 4, reps: '12-15', restSeconds: 45 },
+      { name: 'Pull-Up', sets: 4, reps: '8-10', restSeconds: 90 },
+      { name: 'Barbell Row', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Lat Pulldown', sets: 4, reps: '12-15', restSeconds: 45 },
+      { name: 'Barbell Overhead Press', sets: 4, reps: '8-12', restSeconds: 90 },
+      { name: 'Dumbbell Lateral Raise', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Barbell Bicep Curl', sets: 4, reps: '10-12', restSeconds: 45 },
+      { name: 'Tricep Pushdown', sets: 4, reps: '12-15', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Chest: Bench, Incline, Flyes'] },
+        { dayOfWeek: 2, workouts: ['Back: Pull-Ups, Rows, Pulldowns'] },
+        { dayOfWeek: 3, workouts: ['Shoulders: Press, Laterals, Rear Delts'] },
+        { dayOfWeek: 4, workouts: ['Arms: Biceps + Triceps'] },
+        { dayOfWeek: 5, workouts: ['Legs: Squat, Leg Press, Extensions'] },
+      ],
+    },
+  },
+  {
+    name: 'Full Body Hypertrophy',
+    description: 'Beginner-friendly full body hypertrophy program. Train three days per week with compound movements that build muscle everywhere simultaneously. Higher frequency means more total weekly volume per muscle group. Perfect for beginners who want to build muscle efficiently without complex splits.',
+    category: 'hypertrophy',
+    tags: ['full_body', 'beginner', 'muscle_building', '3x_week', 'compound_lifts'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Barbell Squat', sets: 3, reps: '10-12', restSeconds: 90 },
+      { name: 'Barbell Bench Press', sets: 3, reps: '10-12', restSeconds: 90 },
+      { name: 'Barbell Row', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Romanian Deadlift', sets: 3, reps: '10-12', restSeconds: 90 },
+      { name: 'Lat Pulldown', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Dumbbell Bicep Curl', sets: 2, reps: '12-15', restSeconds: 45 },
+      { name: 'Tricep Pushdown', sets: 2, reps: '12-15', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Full Body A'] },
+        { dayOfWeek: 3, workouts: ['Full Body B'] },
+        { dayOfWeek: 5, workouts: ['Full Body A'] },
+      ],
+    },
+  },
+  {
+    name: 'PHUL (Power Hypertrophy Upper Lower)',
+    description: 'The best of both worlds: two power-focused days for strength and two hypertrophy-focused days for size. Upper and lower body each get one power day and one hypertrophy day. Perfect for intermediate lifters who want to get stronger AND bigger without choosing one over the other.',
+    category: 'hypertrophy',
+    tags: ['upper_lower', 'intermediate', 'power_building', '4x_week', 'hybrid'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Bench Press', sets: 4, reps: '3-5', restSeconds: 180 },
+      { name: 'Barbell Row', sets: 4, reps: '3-5', restSeconds: 120 },
+      { name: 'Barbell Overhead Press', sets: 3, reps: '6-8', restSeconds: 120 },
+      { name: 'Barbell Squat', sets: 4, reps: '3-5', restSeconds: 180 },
+      { name: 'Conventional Deadlift', sets: 3, reps: '3-5', restSeconds: 180 },
+      { name: 'Incline Dumbbell Bench Press', sets: 4, reps: '8-12', restSeconds: 60 },
+      { name: 'Lat Pulldown', sets: 4, reps: '8-12', restSeconds: 60 },
+      { name: 'Dumbbell Lateral Raise', sets: 4, reps: '12-15', restSeconds: 45 },
+      { name: 'Leg Press', sets: 4, reps: '10-15', restSeconds: 90 },
+      { name: 'Leg Curl', sets: 4, reps: '10-15', restSeconds: 60 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Upper Power: Heavy Compounds'] },
+        { dayOfWeek: 2, workouts: ['Lower Power: Heavy Squat/Deadlift'] },
+        { dayOfWeek: 4, workouts: ['Upper Hypertrophy: Volume Work'] },
+        { dayOfWeek: 5, workouts: ['Lower Hypertrophy: Volume Work'] },
+      ],
+    },
+  },
+  {
+    name: 'PHAT (Power Hypertrophy Adaptive Training)',
+    description: 'Layne Norton\'s advanced hybrid program combining heavy power work with high-volume hypertrophy training. Five intense training days per week. Two power days using heavy compound lifts in lower rep ranges, three hypertrophy days with higher volume and isolation work. For advanced lifters ready to push their limits.',
+    category: 'hypertrophy',
+    tags: ['advanced', 'power_building', '5x_week', 'hybrid', 'high_volume'],
+    difficulty: 'ADVANCED',
+    exercises: [
+      { name: 'Barbell Bench Press', sets: 3, reps: '3-5', restSeconds: 180 },
+      { name: 'Barbell Row', sets: 3, reps: '3-5', restSeconds: 120 },
+      { name: 'Barbell Overhead Press', sets: 3, reps: '5-8', restSeconds: 120 },
+      { name: 'Barbell Squat', sets: 3, reps: '3-5', restSeconds: 180 },
+      { name: 'Conventional Deadlift', sets: 3, reps: '3-5', restSeconds: 180 },
+      { name: 'Dumbbell Bench Press', sets: 6, reps: '8-12', restSeconds: 60 },
+      { name: 'Pull-Up', sets: 6, reps: '8-12', restSeconds: 90 },
+      { name: 'Dumbbell Lateral Raise', sets: 4, reps: '12-15', restSeconds: 45 },
+      { name: 'Hack Squat', sets: 6, reps: '8-12', restSeconds: 90 },
+      { name: 'Leg Curl', sets: 4, reps: '12-15', restSeconds: 60 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Upper Power: Heavy Bench + Row'] },
+        { dayOfWeek: 2, workouts: ['Lower Power: Heavy Squat + Deadlift'] },
+        { dayOfWeek: 3, workouts: ['Back/Shoulders Hypertrophy'] },
+        { dayOfWeek: 4, workouts: ['Lower Hypertrophy'] },
+        { dayOfWeek: 5, workouts: ['Chest/Arms Hypertrophy'] },
+      ],
+    },
+  },
+
+  // ═══ WEIGHT LOSS (4) ═══
+  {
+    name: 'Metabolic Circuit',
+    description: 'High-rep circuit training designed to maximize calorie burn and boost metabolism. Three full-body sessions per week that alternate between strength and cardio stations with minimal rest. Elevates heart rate throughout while preserving muscle mass. Perfect for beginners starting their fat loss journey.',
+    category: 'weight_loss',
+    tags: ['circuit', 'beginner', 'fat_loss', '3x_week', 'full_body', 'high_rep'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Bodyweight Squat', sets: 3, reps: '20', restSeconds: 30 },
+      { name: 'Push-Up', sets: 3, reps: '15', restSeconds: 30 },
+      { name: 'Dumbbell Row', sets: 3, reps: '15', restSeconds: 30 },
+      { name: 'Jumping Jack', sets: 3, reps: '30 sec', restSeconds: 30 },
+      { name: 'Lunge', sets: 3, reps: '12 each', restSeconds: 30 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '15', restSeconds: 30 },
+      { name: 'Plank', sets: 3, reps: '45 sec', restSeconds: 30 },
+      { name: 'Mountain Climber', sets: 3, reps: '30 sec', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 6,
+      days: [
+        { dayOfWeek: 1, workouts: ['Full Body Circuit A'] },
+        { dayOfWeek: 3, workouts: ['Full Body Circuit B'] },
+        { dayOfWeek: 5, workouts: ['Full Body Circuit A'] },
+      ],
+    },
+  },
+  {
+    name: 'HIIT + Strength',
+    description: 'Combines strength training with high-intensity interval training for maximum fat loss while building lean muscle. Four sessions per week: two strength-focused days and two HIIT/cardio days. The strength work preserves muscle mass while HIIT torches calories and improves cardiovascular conditioning.',
+    category: 'weight_loss',
+    tags: ['HIIT', 'intermediate', 'fat_loss', '4x_week', 'strength_cardio'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Squat', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Barbell Bench Press', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Barbell Row', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Burpee', sets: 4, reps: '30 sec on/30 sec off', restSeconds: 30 },
+      { name: 'Kettlebell Swing', sets: 4, reps: '20', restSeconds: 30 },
+      { name: 'Battle Rope', sets: 4, reps: '30 sec', restSeconds: 30 },
+      { name: 'Box Jump', sets: 4, reps: '10', restSeconds: 45 },
+      { name: 'Jump Rope', sets: 4, reps: '45 sec', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Strength: Full Body'] },
+        { dayOfWeek: 2, workouts: ['HIIT: Intervals'] },
+        { dayOfWeek: 4, workouts: ['Strength: Full Body'] },
+        { dayOfWeek: 5, workouts: ['HIIT: Intervals'] },
+      ],
+    },
+  },
+  {
+    name: 'Fat Burner 30',
+    description: 'Time-efficient 30-minute workouts designed for busy people who want to lose weight. Three sessions per week that maximize calorie burn in minimal time. Each workout combines compound movements with short rest periods to keep heart rate elevated. No wasted time, just effective fat-burning training.',
+    category: 'weight_loss',
+    tags: ['30min', 'beginner', 'fat_loss', '3x_week', 'time_efficient', 'circuit'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Bodyweight Squat', sets: 3, reps: '15', restSeconds: 20 },
+      { name: 'Push-Up', sets: 3, reps: '12', restSeconds: 20 },
+      { name: 'Lunge', sets: 3, reps: '10 each', restSeconds: 20 },
+      { name: 'Mountain Climber', sets: 3, reps: '25 sec', restSeconds: 20 },
+      { name: 'Glute Bridge', sets: 3, reps: '15', restSeconds: 20 },
+      { name: 'Plank', sets: 3, reps: '30 sec', restSeconds: 20 },
+      { name: 'Jumping Jack', sets: 3, reps: '30 sec', restSeconds: 20 },
+      { name: 'Burpee', sets: 3, reps: '8', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 6,
+      days: [
+        { dayOfWeek: 1, workouts: ['30-Min Fat Burner'] },
+        { dayOfWeek: 3, workouts: ['30-Min Fat Burner'] },
+        { dayOfWeek: 5, workouts: ['30-Min Fat Burner'] },
+      ],
+    },
+  },
+  {
+    name: 'Cardio + Core Crusher',
+    description: 'Combines steady-state cardio with focused core training for comprehensive fat loss and midsection toning. Three sessions per week that alternate between cardio intervals and core strengthening circuits. While spot reduction is a myth, a strong core improves posture, performance, and the appearance of a leaner physique.',
+    category: 'weight_loss',
+    tags: ['cardio', 'core', 'beginner', 'fat_loss', '3x_week', 'ab_work'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Running', sets: 1, reps: '15 min', restSeconds: 0 },
+      { name: 'Plank', sets: 3, reps: '45 sec', restSeconds: 30 },
+      { name: 'Bicycle Crunch', sets: 3, reps: '20 each', restSeconds: 30 },
+      { name: 'Hanging Knee Raise', sets: 3, reps: '12', restSeconds: 45 },
+      { name: 'Russian Twist', sets: 3, reps: '20', restSeconds: 30 },
+      { name: 'Hollow Body Hold', sets: 3, reps: '30 sec', restSeconds: 30 },
+      { name: 'Jump Rope', sets: 3, reps: '60 sec', restSeconds: 30 },
+      { name: 'Side Plank', sets: 3, reps: '30 sec each', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 6,
+      days: [
+        { dayOfWeek: 1, workouts: ['Cardio + Core Circuit'] },
+        { dayOfWeek: 3, workouts: ['Cardio + Core Circuit'] },
+        { dayOfWeek: 5, workouts: ['Cardio + Core Circuit'] },
+      ],
+    },
+  },
+
+  // ═══ HOME / MINIMAL EQUIPMENT (5) ═══
+  {
+    name: 'Bodyweight Basics',
+    description: 'No equipment, no gym, no excuses. A complete full-body program using only your bodyweight that builds functional strength, muscle endurance, and body control. Three sessions per week with progressive variations that keep challenging you as you get stronger. Perfect for home workouts, travel, or anyone starting their fitness journey.',
+    category: 'bodyweight',
+    tags: ['bodyweight', 'beginner', 'no_equipment', '3x_week', 'home', 'calisthenics'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Bodyweight Squat', sets: 3, reps: '20', restSeconds: 45 },
+      { name: 'Push-Up', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Lunge', sets: 3, reps: '12 each', restSeconds: 45 },
+      { name: 'Glute Bridge', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Plank', sets: 3, reps: '45 sec', restSeconds: 30 },
+      { name: 'Side Plank', sets: 3, reps: '30 sec each', restSeconds: 30 },
+      { name: 'Superman', sets: 3, reps: '12', restSeconds: 30 },
+      { name: 'Bird Dog', sets: 3, reps: '10 each', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 6,
+      days: [
+        { dayOfWeek: 1, workouts: ['Full Body Bodyweight'] },
+        { dayOfWeek: 3, workouts: ['Full Body Bodyweight'] },
+        { dayOfWeek: 5, workouts: ['Full Body Bodyweight'] },
+      ],
+    },
+  },
+  {
+    name: 'Dumbbell Only Full Body',
+    description: 'Complete full-body program using only dumbbells, making it perfect for home gyms with minimal equipment. Three weekly sessions covering every major muscle group with compound and isolation dumbbell movements. Progressive overload through weight increases, rep additions, and tempo changes.',
+    category: 'bodyweight',
+    tags: ['dumbbell', 'beginner', 'home', '3x_week', 'minimal_equipment', 'full_body'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Dumbbell Squat', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Dumbbell Bench Press', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Dumbbell Row', sets: 3, reps: '12 each', restSeconds: 60 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Romanian Deadlift', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Dumbbell Bicep Curl', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Tricep Kickback', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Dumbbell Lateral Raise', sets: 3, reps: '15', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Full Body Dumbbell A'] },
+        { dayOfWeek: 3, workouts: ['Full Body Dumbbell B'] },
+        { dayOfWeek: 5, workouts: ['Full Body Dumbbell A'] },
+      ],
+    },
+  },
+  {
+    name: 'Resistance Band Program',
+    description: 'Train anywhere with this complete resistance band program. Bands provide variable resistance that increases through the range of motion, creating unique muscle-building tension. Three sessions per week covering all major muscle groups. Perfect for travel, small spaces, or anyone who wants an affordable, portable training solution.',
+    category: 'bodyweight',
+    tags: ['resistance_band', 'beginner', 'home', '3x_week', 'travel', 'portable'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Banded Squat', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Banded Press', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Banded Row', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Banded Glute Bridge', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Banded Pull-Apart', sets: 3, reps: '15', restSeconds: 30 },
+      { name: 'Banded Lateral Walk', sets: 3, reps: '12 each', restSeconds: 30 },
+      { name: 'Banded Bicep Curl', sets: 3, reps: '15', restSeconds: 30 },
+      { name: 'Banded Good Morning', sets: 3, reps: '15', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 6,
+      days: [
+        { dayOfWeek: 1, workouts: ['Full Body Band Workout'] },
+        { dayOfWeek: 3, workouts: ['Full Body Band Workout'] },
+        { dayOfWeek: 5, workouts: ['Full Body Band Workout'] },
+      ],
+    },
+  },
+  {
+    name: 'Kettlebell Fundamentals',
+    description: 'Master the kettlebell with this comprehensive fundamentals program. Kettlebells combine strength, power, and cardiovascular conditioning in one tool. Three sessions per week covering swings, cleans, presses, squats, and carries. Builds full-body functional strength, explosive power, and work capacity simultaneously.',
+    category: 'bodyweight',
+    tags: ['kettlebell', 'intermediate', 'home', '3x_week', 'functional', 'full_body'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Kettlebell Swing', sets: 4, reps: '15', restSeconds: 60 },
+      { name: 'Kettlebell Goblet Squat', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Kettlebell Clean', sets: 3, reps: '8 each', restSeconds: 60 },
+      { name: 'Kettlebell Overhead Press', sets: 3, reps: '10 each', restSeconds: 60 },
+      { name: 'Kettlebell Row', sets: 3, reps: '12 each', restSeconds: 45 },
+      { name: 'Kettlebell Turkish Get-Up', sets: 3, reps: '3 each', restSeconds: 90 },
+      { name: 'Kettlebell Halo', sets: 3, reps: '8 each', restSeconds: 45 },
+      { name: 'Kettlebell Front Rack Carry', sets: 3, reps: '30 sec', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Kettlebell Strength + Power'] },
+        { dayOfWeek: 3, workouts: ['Kettlebell Conditioning'] },
+        { dayOfWeek: 5, workouts: ['Kettlebell Strength + Power'] },
+      ],
+    },
+  },
+  {
+    name: 'Home Gym Hero',
+    description: 'Maximize your home gym setup with this intermediate program using dumbbells and resistance bands together. Four sessions per week with an upper/lower split for balanced development. Band-resisted movements add accommodating resistance that dumbbells alone cannot provide.',
+    category: 'bodyweight',
+    tags: ['home', 'intermediate', 'dumbbell', 'resistance_band', '4x_week', 'upper_lower'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Dumbbell Bench Press', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Dumbbell Row', sets: 4, reps: '10-12', restSeconds: 60 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Banded Push-Up', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Dumbbell Bicep Curl', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Dumbbell Squat', sets: 4, reps: '12-15', restSeconds: 60 },
+      { name: 'Romanian Deadlift', sets: 4, reps: '12', restSeconds: 60 },
+      { name: 'Banded Glute Bridge', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Lunge', sets: 3, reps: '12 each', restSeconds: 45 },
+      { name: 'Banded Lateral Walk', sets: 3, reps: '15 each', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Upper Body: Dumbbells + Bands'] },
+        { dayOfWeek: 2, workouts: ['Lower Body: Dumbbells + Bands'] },
+        { dayOfWeek: 4, workouts: ['Upper Body: Dumbbells + Bands'] },
+        { dayOfWeek: 5, workouts: ['Lower Body: Dumbbells + Bands'] },
+      ],
+    },
+  },
+
+  // ═══ SPORTS PERFORMANCE (3) ═══
+  {
+    name: 'Speed & Agility',
+    description: 'Develop explosive speed, quick direction changes, and reactive agility for field and court sports. Three sessions per week combining plyometrics, acceleration drills, and lateral movement training. Includes strength work to build the foundation for speed.',
+    category: 'sports_performance',
+    tags: ['speed', 'agility', 'intermediate', 'plyometrics', '3x_week', 'athletic'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Squat', sets: 4, reps: '5', restSeconds: 120 },
+      { name: 'Box Jump', sets: 4, reps: '6', restSeconds: 90 },
+      { name: 'Lunge', sets: 3, reps: '8 each', restSeconds: 60 },
+      { name: 'Conventional Deadlift', sets: 4, reps: '5', restSeconds: 120 },
+      { name: 'Sled Push', sets: 4, reps: '20 yd', restSeconds: 90 },
+      { name: 'Burpee', sets: 3, reps: '10', restSeconds: 45 },
+      { name: 'Mountain Climber', sets: 3, reps: '30 sec', restSeconds: 30 },
+      { name: 'High Knees', sets: 3, reps: '20 sec', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Speed & Power Development'] },
+        { dayOfWeek: 3, workouts: ['Agility & Change of Direction'] },
+        { dayOfWeek: 5, workouts: ['Speed & Reaction Training'] },
+      ],
+    },
+  },
+  {
+    name: 'Vertical Jump Program',
+    description: 'Science-based vertical jump training program. Four sessions per week combining maximal strength work, explosive plyometrics, and technique refinement. Progressive overload on both the strength and power components. Whether you want to dunk, spike, or just jump higher.',
+    category: 'sports_performance',
+    tags: ['vertical_jump', 'intermediate', 'plyometrics', '4x_week', 'power', 'basketball'],
+    difficulty: 'INTERMEDIATE',
+    exercises: [
+      { name: 'Barbell Squat', sets: 5, reps: '3-5', restSeconds: 180 },
+      { name: 'Conventional Deadlift', sets: 4, reps: '3-5', restSeconds: 180 },
+      { name: 'Box Jump', sets: 5, reps: '5', restSeconds: 90 },
+      { name: 'Lunge', sets: 4, reps: '6 each', restSeconds: 90 },
+      { name: 'Hip Thrust', sets: 4, reps: '8', restSeconds: 90 },
+      { name: 'Standing Calf Raise', sets: 4, reps: '15', restSeconds: 45 },
+      { name: 'Barbell Row', sets: 4, reps: '6', restSeconds: 90 },
+      { name: 'Plank', sets: 3, reps: '60 sec', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Max Strength: Squat + Deadlift'] },
+        { dayOfWeek: 2, workouts: ['Power: Plyometrics + Speed'] },
+        { dayOfWeek: 4, workouts: ['Strength: Squat + Accessory'] },
+        { dayOfWeek: 5, workouts: ['Power: Jumps + Reactive Work'] },
+      ],
+    },
+  },
+  {
+    name: 'Endurance Athlete Strength',
+    description: 'Strength training program specifically designed for runners, cyclists, triathletes, and other endurance athletes. Two focused sessions per week that build strength without compromising your primary sport training. Emphasizes single-leg stability, core strength, and injury prevention.',
+    category: 'sports_performance',
+    tags: ['endurance', 'beginner', 'strength', '2x_week', 'injury_prevention', 'single_leg'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Barbell Squat', sets: 3, reps: '8-10', restSeconds: 90 },
+      { name: 'Romanian Deadlift', sets: 3, reps: '8-10', restSeconds: 90 },
+      { name: 'Lunge', sets: 3, reps: '8 each', restSeconds: 60 },
+      { name: 'Glute Bridge', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Pull-Up', sets: 3, reps: '8', restSeconds: 90 },
+      { name: 'Push-Up', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Plank', sets: 3, reps: '60 sec', restSeconds: 45 },
+      { name: 'Side Plank', sets: 3, reps: '30 sec each', restSeconds: 30 },
+      { name: 'Standing Calf Raise', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Face Pull', sets: 3, reps: '15', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 2, workouts: ['Total Body Strength'] },
+        { dayOfWeek: 5, workouts: ['Total Body Strength'] },
+      ],
+    },
+  },
+
+  // ═══ GENERAL FITNESS (4) ═══
+  {
+    name: 'Total Body Transformation',
+    description: 'Complete beginner transformation program combining strength training, cardio, and mobility work. Three progressive phases take you from learning the fundamentals to confidently training on your own. Each full-body workout builds on the last with gradual increases in intensity and complexity.',
+    category: 'general_fitness',
+    tags: ['full_body', 'beginner', '3x_week', 'transformation', 'all_levels'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Bodyweight Squat', sets: 3, reps: '15', restSeconds: 60 },
+      { name: 'Push-Up', sets: 3, reps: '10-15', restSeconds: 60 },
+      { name: 'Dumbbell Row', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Glute Bridge', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Plank', sets: 3, reps: '30 sec', restSeconds: 30 },
+      { name: 'Lunge', sets: 3, reps: '10 each', restSeconds: 60 },
+      { name: 'Jumping Jack', sets: 3, reps: '45 sec', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Full Body Foundation'] },
+        { dayOfWeek: 3, workouts: ['Full Body Build'] },
+        { dayOfWeek: 5, workouts: ['Full Body Challenge'] },
+      ],
+    },
+  },
+  {
+    name: 'Fit Over 40',
+    description: 'Training program specifically designed for adults over 40. Emphasizes joint-friendly movements, mobility work, and sustainable progression. Three sessions per week that build strength, maintain muscle mass, and support metabolic health without beating up your joints.',
+    category: 'general_fitness',
+    tags: ['over_40', 'beginner', '3x_week', 'joint_friendly', 'mobility', 'sustainable'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Bodyweight Squat', sets: 3, reps: '12-15', restSeconds: 60 },
+      { name: 'Dumbbell Bench Press', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Lat Pulldown', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Glute Bridge', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '10-12', restSeconds: 60 },
+      { name: 'Dumbbell Row', sets: 3, reps: '12', restSeconds: 60 },
+      { name: 'Plank', sets: 3, reps: '30-45 sec', restSeconds: 30 },
+      { name: 'Cat-Cow Stretch', sets: 2, reps: '10', restSeconds: 20 },
+      { name: 'Hip Flexor Stretch', sets: 2, reps: '30 sec each', restSeconds: 20 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Full Body: Joint-Friendly'] },
+        { dayOfWeek: 3, workouts: ['Full Body: Joint-Friendly'] },
+        { dayOfWeek: 5, workouts: ['Full Body: Joint-Friendly'] },
+      ],
+    },
+  },
+  {
+    name: 'Busy Professional',
+    description: 'The ultimate time-efficient training program for professionals with packed schedules. Three focused 30-minute sessions per week that deliver maximum results in minimum time. Each workout uses compound movements, supersets, and minimal rest to maximize training density.',
+    category: 'general_fitness',
+    tags: ['30min', 'beginner', '3x_week', 'time_efficient', 'busy', 'supersets'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Dumbbell Squat', sets: 3, reps: '12', restSeconds: 30 },
+      { name: 'Push-Up', sets: 3, reps: '12-15', restSeconds: 30 },
+      { name: 'Dumbbell Row', sets: 3, reps: '12', restSeconds: 30 },
+      { name: 'Dumbbell Overhead Press', sets: 3, reps: '12', restSeconds: 30 },
+      { name: 'Plank', sets: 3, reps: '45 sec', restSeconds: 20 },
+      { name: 'Lunge', sets: 3, reps: '10 each', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 6,
+      days: [
+        { dayOfWeek: 1, workouts: ['30-Min Total Body Blitz'] },
+        { dayOfWeek: 3, workouts: ['30-Min Total Body Blitz'] },
+        { dayOfWeek: 5, workouts: ['30-Min Total Body Blitz'] },
+      ],
+    },
+  },
+  {
+    name: 'New Mom Rebuild',
+    description: 'Gentle, progressive program for postpartum women rebuilding strength and reconnecting with their core. Focuses on pelvic floor health, diastasis recti-safe core work, and functional full-body strength. Three sessions per week progressing from gentle activation to confident strength training.',
+    category: 'general_fitness',
+    tags: ['postpartum', 'beginner', '3x_week', 'core', 'pelvic_floor', 'womens_health'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Glute Bridge', sets: 3, reps: '12', restSeconds: 45 },
+      { name: 'Bird Dog', sets: 3, reps: '8 each', restSeconds: 45 },
+      { name: 'Bodyweight Squat', sets: 3, reps: '12', restSeconds: 45 },
+      { name: 'Side Plank', sets: 3, reps: '15 sec each', restSeconds: 30 },
+      { name: 'Dumbbell Row', sets: 3, reps: '12', restSeconds: 45 },
+      { name: 'Push-Up', sets: 3, reps: '8-12', restSeconds: 45 },
+      { name: 'Cat-Cow Stretch', sets: 3, reps: '8', restSeconds: 20 },
+      { name: 'Child Pose', sets: 2, reps: '30 sec', restSeconds: 20 },
+      { name: 'Lunge', sets: 3, reps: '8 each', restSeconds: 45 },
+    ],
+    schedule: {
+      durationWeeks: 12,
+      days: [
+        { dayOfWeek: 1, workouts: ['Core & Pelvic Floor Activation'] },
+        { dayOfWeek: 3, workouts: ['Full Body Strength Rebuild'] },
+        { dayOfWeek: 5, workouts: ['Core & Full Body Integration'] },
+      ],
+    },
+  },
+
+  // ═══ REHAB / PREHAB (2) ═══
+  {
+    name: 'Knee Rehab & Strengthen',
+    description: 'Rehabilitation-focused program for knee pain, post-injury recovery, or chronic knee issues. Builds strength in the quadriceps, hamstrings, glutes, and calves — the muscles that support and stabilize the knee joint. Progressive loading with emphasis on proper form and controlled tempo.',
+    category: 'rehab',
+    tags: ['knee', 'beginner', '3x_week', 'rehab', 'prehab', 'joint_health'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Bodyweight Squat', sets: 3, reps: '15', restSeconds: 60 },
+      { name: 'Glute Bridge', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Leg Curl', sets: 3, reps: '12-15', restSeconds: 45 },
+      { name: 'Step-Up', sets: 3, reps: '10 each', restSeconds: 60 },
+      { name: 'Hip Abduction', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Standing Calf Raise', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Clamshell', sets: 3, reps: '15 each', restSeconds: 30 },
+      { name: 'Quad Stretch', sets: 2, reps: '30 sec each', restSeconds: 20 },
+      { name: 'Hamstring Stretch', sets: 2, reps: '30 sec each', restSeconds: 20 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Knee Strengthening A'] },
+        { dayOfWeek: 3, workouts: ['Knee Strengthening B'] },
+        { dayOfWeek: 5, workouts: ['Knee Strengthening A'] },
+      ],
+    },
+  },
+  {
+    name: 'Back Health & Core Stability',
+    description: 'Comprehensive back health program combining core stability training, spinal mobility work, and posterior chain strengthening. Designed for desk workers, those with a history of back pain, and anyone wanting to build a resilient spine. Three sessions per week focusing on anti-rotation, anti-extension, and proper hip hinge mechanics.',
+    category: 'rehab',
+    tags: ['back', 'beginner', '3x_week', 'rehab', 'core', 'posture', 'prehab'],
+    difficulty: 'BEGINNER',
+    exercises: [
+      { name: 'Bird Dog', sets: 3, reps: '10 each', restSeconds: 45 },
+      { name: 'Plank', sets: 3, reps: '45 sec', restSeconds: 30 },
+      { name: 'Side Plank', sets: 3, reps: '30 sec each', restSeconds: 30 },
+      { name: 'Glute Bridge', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Cat-Cow Stretch', sets: 3, reps: '10', restSeconds: 30 },
+      { name: 'Superman', sets: 3, reps: '10', restSeconds: 45 },
+      { name: 'Face Pull', sets: 3, reps: '15', restSeconds: 45 },
+      { name: 'Pallof Press', sets: 3, reps: '10 each', restSeconds: 45 },
+      { name: 'Child Pose', sets: 2, reps: '45 sec', restSeconds: 20 },
+      { name: 'Thoracic Extension', sets: 3, reps: '10', restSeconds: 30 },
+    ],
+    schedule: {
+      durationWeeks: 8,
+      days: [
+        { dayOfWeek: 1, workouts: ['Core Stability + Mobility'] },
+        { dayOfWeek: 3, workouts: ['Posterior Chain + Anti-Rotation'] },
+        { dayOfWeek: 5, workouts: ['Core Stability + Mobility'] },
+      ],
+    },
+  },
+];
+
+async function seedSystemTemplates(systemUserId: string) {
+  console.log('\n🌱 Seeding system workout templates...');
+  console.log(`Generated ${systemTemplates.length} system templates`);
+
+  // Idempotent: delete all system templates first
+  const deleted = await prisma.workoutPlan.deleteMany({
+    where: { isSystemTemplate: true },
+  });
+  console.log(`Cleared ${deleted.count} existing system templates`);
+
+  // Insert templates
+  let inserted = 0;
+  for (const template of systemTemplates) {
+    await prisma.workoutPlan.create({
+      data: {
+        userId: systemUserId,
+        name: template.name,
+        description: template.description,
+        exercises: template.exercises as any,
+        schedule: template.schedule as any,
+        isTemplate: true,
+        isSystemTemplate: true,
+        category: template.category,
+        tags: template.tags,
+        difficulty: template.difficulty,
+        status: 'PUBLISHED',
+      },
+    });
+    inserted++;
+  }
+
+  console.log(`✅ Seeded ${inserted} system workout templates successfully!`);
+}
+
+// ──────────────────────────────────────────────
 // SEED EXECUTION
 // ──────────────────────────────────────────────
 
@@ -3429,6 +4294,115 @@ async function main() {
   }
 
   console.log(`✅ Seeded ${habitsInserted} pre-made habits successfully!`);
+
+  // ── Seed Default Assessment Templates ──
+  console.log('\n🌱 Seeding default assessment templates...');
+
+  const defaultTemplates = [
+    // ── PAR-Q ──
+    {
+      name: 'PAR-Q (Physical Activity Readiness Questionnaire)',
+      description: 'Standard pre-exercise screening questionnaire to identify individuals who may need medical clearance before starting an exercise program.',
+      isDefault: true,
+      fields: [
+        { id: 'full_name', type: 'text', label: 'Full Name', required: true, placeholder: 'Enter your full name', order: 1 },
+        { id: 'dob', type: 'date', label: 'Date of Birth', required: true, order: 2 },
+        { id: 'heart_condition', type: 'yes_no', label: 'Has your doctor ever said you have a heart condition and that you should only do physical activity recommended by a doctor?', required: true, order: 3 },
+        { id: 'chest_pain', type: 'yes_no', label: 'Do you feel pain in your chest when you do physical activity?', required: true, order: 4 },
+        { id: 'chest_pain_rest', type: 'yes_no', label: 'In the past month, have you had chest pain when you were not doing physical activity?', required: true, order: 5 },
+        { id: 'dizziness', type: 'yes_no', label: 'Do you lose your balance because of dizziness or have you ever lost consciousness?', required: true, order: 6 },
+        { id: 'bone_joint', type: 'yes_no', label: 'Do you have a bone or joint problem that could be made worse by a change in your physical activity?', required: true, order: 7 },
+        { id: 'blood_pressure', type: 'yes_no', label: 'Is your doctor currently prescribing drugs for your blood pressure or heart condition?', required: true, order: 8 },
+        { id: 'other_reasons', type: 'textarea', label: 'Do you know of any other reason why you should not do physical activity?', required: false, placeholder: 'Please describe any other conditions or concerns...', order: 9 },
+        { id: 'signature', type: 'text', label: 'Signature: I understand that the information I have provided is correct and complete to the best of my knowledge. I will inform my coach of any changes to my health status.', required: true, placeholder: 'Type your full name to sign', order: 10 },
+      ],
+    },
+    // ── Health History ──
+    {
+      name: 'Health History',
+      description: 'Comprehensive health history questionnaire to help your coach understand your medical background and design a safe, effective program.',
+      isDefault: true,
+      fields: [
+        { id: 'medical_conditions', type: 'textarea', label: 'Current or past medical conditions', required: false, placeholder: 'e.g., diabetes, hypertension, thyroid issues, asthma...', order: 1 },
+        { id: 'medications', type: 'textarea', label: 'Current medications and supplements', required: false, placeholder: 'List any prescription medications, over-the-counter drugs, and supplements you take regularly...', order: 2 },
+        { id: 'surgeries', type: 'textarea', label: 'Previous surgeries', required: false, placeholder: 'List any surgeries and approximate dates...', order: 3 },
+        { id: 'allergies', type: 'textarea', label: 'Allergies', required: false, placeholder: 'Food, medication, environmental allergies...', order: 4 },
+        { id: 'family_heart', type: 'yes_no', label: 'Family history of heart disease?', required: true, order: 5 },
+        { id: 'pregnancy', type: 'yes_no', label: 'Pregnant or planning pregnancy?', required: false, order: 6 },
+        { id: 'injuries', type: 'textarea', label: 'Current or past injuries', required: false, placeholder: 'Describe any injuries that still affect you...', order: 7 },
+        { id: 'physical_therapy', type: 'textarea', label: 'Physical therapy or chiropractic care', required: false, placeholder: 'Current or past physical therapy, chiropractic, or other rehabilitative care...', order: 8 },
+      ],
+    },
+    // ── Fitness Assessment ──
+    {
+      name: 'Fitness Assessment',
+      description: 'Help your coach understand your current fitness level, lifestyle habits, and exercise preferences.',
+      isDefault: true,
+      fields: [
+        { id: 'exercise_routine', type: 'multiple_choice', label: 'Current exercise routine', required: true, options: ['None / Sedentary', 'Light walking occasionally', 'Moderate 2-3x per week', 'Active 4-5x per week', 'Very active daily'], order: 1 },
+        { id: 'sleep_hours', type: 'number', label: 'Hours of sleep per night', required: true, min: 0, max: 12, placeholder: 'Average hours per night', order: 2 },
+        { id: 'stress_level', type: 'scale', label: 'Stress level (1-10)', required: true, min: 1, max: 10, order: 3 },
+        { id: 'energy_level', type: 'multiple_choice', label: 'Energy level throughout the day', required: true, options: ['Low / Always tired', 'Moderate / Some dips', 'High / Consistent'], order: 4 },
+        { id: 'sitting_hours', type: 'number', label: 'Hours sitting per day', required: true, min: 0, max: 16, placeholder: 'Work + commute + leisure sitting', order: 5 },
+        { id: 'previous_experience', type: 'textarea', label: 'Previous workout experience', required: false, placeholder: 'What types of exercise have you done before? What did you enjoy?', order: 6 },
+        { id: 'enjoy_exercise', type: 'textarea', label: 'What do you enjoy most about exercise?', required: false, placeholder: 'e.g., the energy boost, the challenge, the social aspect...', order: 7 },
+        { id: 'dislike_exercise', type: 'textarea', label: 'What do you dislike about exercise?', required: false, placeholder: 'e.g., boredom, soreness, crowded gyms, lack of time...', order: 8 },
+      ],
+    },
+    // ── Goal Setting Intake ──
+    {
+      name: 'Goal Setting Intake',
+      description: 'Define your fitness goals, identify obstacles, and help your coach build a plan that fits your life.',
+      isDefault: true,
+      fields: [
+        { id: 'primary_goal', type: 'multiple_choice', label: 'Primary fitness goal', required: true, options: ['Lose weight', 'Build muscle', 'Increase strength', 'Improve endurance', 'Tone / Definition', 'Rehab / Recovery', 'General health', 'Sports performance'], order: 1 },
+        { id: 'specific_goal', type: 'textarea', label: 'Specific goal', required: false, placeholder: 'e.g., "Lose 10kg in 3 months", "Run a 5K in under 25 minutes", "Deadlift 2x bodyweight"...', order: 2 },
+        { id: 'why_important', type: 'textarea', label: 'Why is this goal important to you?', required: true, placeholder: 'Understanding your "why" helps your coach keep you motivated...', order: 3 },
+        { id: 'tried_before', type: 'textarea', label: 'What have you tried before?', required: false, placeholder: 'What worked? What did not work? What made you stop?', order: 4 },
+        { id: 'obstacles', type: 'checkboxes', label: 'What obstacles do you face?', required: false, options: ['Time', 'Motivation', 'Knowledge', 'Injuries', 'Finances', 'Family commitments', 'Work schedule'], order: 5 },
+        { id: 'days_per_week', type: 'number', label: 'How many days per week can you commit?', required: true, min: 1, max: 7, order: 6 },
+        { id: 'workout_time', type: 'multiple_choice', label: 'Preferred workout time', required: true, options: ['Early morning', 'Late morning', 'Afternoon', 'Evening', 'Varies'], order: 7 },
+        { id: 'equipment', type: 'checkboxes', label: 'Available equipment', required: false, options: ['Full gym', 'Dumbbells only', 'Barbell + rack', 'Resistance bands', 'Kettlebell', 'Bodyweight only', 'Cardio machines', 'None'], order: 8 },
+        { id: 'nutrition', type: 'checkboxes', label: 'Nutrition preferences', required: false, options: ['No restrictions', 'Vegetarian', 'Vegan', 'Pescatarian', 'Keto', 'Low carb', 'Gluten-free', 'Dairy-free', 'Halal', 'Kosher'], order: 9 },
+      ],
+    },
+  ];
+
+  // Idempotent: delete default templates first
+  await prisma.assessmentTemplate.deleteMany({
+    where: { isDefault: true },
+  });
+
+  // Also delete responses for deleted templates (Cascade handles this, but just to be safe)
+  let templatesInserted = 0;
+  for (const template of defaultTemplates) {
+    await prisma.assessmentTemplate.create({
+      data: {
+        name: template.name,
+        description: template.description,
+        fields: template.fields as any,
+        isDefault: true,
+        coachId: null,
+      },
+    });
+    templatesInserted++;
+  }
+
+  console.log(`✅ Seeded ${templatesInserted} default assessment templates successfully!`);
+
+  // ── Seed System Workout Templates ──
+  // Upsert a system user to own the templates (required FK)
+  const systemUser = await prisma.user.upsert({
+    where: { email: 'system@pensacola.fit' },
+    update: {},
+    create: {
+      email: 'system@pensacola.fit',
+      firebaseUid: 'system-template-owner',
+      role: 'ADMIN',
+      profile: { name: 'System' },
+    },
+  });
+  await seedSystemTemplates(systemUser.id);
 }
 
 main()

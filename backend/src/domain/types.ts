@@ -426,6 +426,7 @@ export interface FoodEntry {
   readonly id: string;
   readonly userId: string;
   readonly date: Date;
+  readonly mealTime?: Date;
   readonly mealType?: string;
   readonly photoUrl?: string;
   readonly barcode?: string;
@@ -439,6 +440,17 @@ export interface FoodEntry {
     readonly carbsG: number;
     readonly fatG: number;
   };
+  readonly vitaminA_IU?: number;
+  readonly vitaminC_mg?: number;
+  readonly vitaminD_IU?: number;
+  readonly calcium_mg?: number;
+  readonly iron_mg?: number;
+  readonly potassium_mg?: number;
+  readonly sodium_mg?: number;
+  readonly fiber_g?: number;
+  readonly sugar_g?: number;
+  readonly saturatedFat_g?: number;
+  readonly cholesterol_mg?: number;
   readonly usdaData?: Record<string, unknown>;
   readonly notes?: string;
   readonly createdAt: Date;
@@ -460,6 +472,9 @@ export interface DailyNutritionLog {
     readonly carbsG: number;
     readonly fatG: number;
   };
+  readonly totalFiber_g?: number;
+  readonly totalSugar_g?: number;
+  readonly totalSodium_mg?: number;
   readonly waterMl?: number;
   readonly notes?: string;
   readonly createdAt: Date;
@@ -855,4 +870,86 @@ export interface OutboxEvent {
   readonly error?: string;
   readonly createdAt: Date;
   readonly processedAt?: Date;
+}
+
+// ──────────────────────────────────────────────
+// RECIPES
+// ──────────────────────────────────────────────
+
+export interface RecipeIngredient {
+  readonly foodEntryId?: string;
+  readonly name: string;
+  readonly quantity: number;
+  readonly unit: string;
+  readonly calories: number;
+  readonly proteinG: number;
+  readonly carbsG: number;
+  readonly fatG: number;
+  readonly fiberG?: number;
+}
+
+export interface Recipe {
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly ingredients: readonly RecipeIngredient[];
+  readonly servings: number;
+  readonly totalCalories: number;
+  readonly totalProteinG: number;
+  readonly totalCarbsG: number;
+  readonly totalFatG: number;
+  readonly instructions?: string;
+  readonly isPublic: boolean;
+  readonly coachId?: string;
+  readonly userId: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+// ──────────────────────────────────────────────
+// FASTING
+// ──────────────────────────────────────────────
+
+export interface FastingSession {
+  readonly id: string;
+  readonly userId: string;
+  readonly startTime: Date;
+  readonly endTime?: Date;
+  readonly targetHours: number;
+  readonly isActive: boolean;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+// ──────────────────────────────────────────────
+// FOOD DATABASE
+// ──────────────────────────────────────────────
+
+export interface FoodItem {
+  readonly id: string;
+  readonly name: string;
+  readonly brand?: string;
+  readonly barcode?: string;
+  readonly servingSize?: number;
+  readonly servingUnit?: string;
+  readonly calories?: number;
+  readonly proteinG?: number;
+  readonly carbsG?: number;
+  readonly fatG?: number;
+  readonly fiberG?: number;
+  readonly sugarG?: number;
+  readonly saturatedFat_g?: number;
+  readonly cholesterol_mg?: number;
+  readonly vitaminA_IU?: number;
+  readonly vitaminC_mg?: number;
+  readonly vitaminD_IU?: number;
+  readonly calcium_mg?: number;
+  readonly iron_mg?: number;
+  readonly potassium_mg?: number;
+  readonly sodium_mg?: number;
+  readonly source?: string;
+  readonly sourceId?: string;
+  readonly isVerified: boolean;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
 }

@@ -13,6 +13,7 @@ import { authMiddleware, type AuthRequest } from '../../../infrastructure/middle
 import { requireRole } from '../../../infrastructure/middleware/requireRole.js';
 import { validate } from '../../../infrastructure/middleware/validate.js';
 import { subscribePushSchema, unsubscribePushSchema, sendNotificationSchema } from './validators.js';
+import { sendMulticast } from '../../../infrastructure/fcm.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -73,10 +74,26 @@ router.post('/notifications/send', authMiddleware, requireRole('COACH', 'ADMIN')
       )
     );
 
-    // In production, send push via FCM/APNs
-    logger.info({ count: clientIds.length, title }, 'Notifications sent');
+    // Send push via FCM/APNs
+    const pushTokens = await prisma.pushToken.findMany({
+      where: { userId: { in: clientIds }, isActive: true },
+      select: { token: true },
+    });
+    const tokens = [...new Set(pushTokens.map((t) => t.token))];
+    const pushResult = await sendMulticast(tokens, {
+      title,
+      body,
+      data: data as Record<string, string> | undefined,
+    });
 
-    res.json({ message: `Notifications sent to ${clientIds.length} client(s)`, logCount: logs.length });
+    logger.info({ count: clientIds.length, title, pushSent: pushResult.sent, pushFailed: pushResult.failed }, 'Notifications sent');
+
+    res.json({
+      message: `Notifications sent to ${clientIds.length} client(s)`,
+      logCount: logs.length,
+      pushSent: pushResult.sent,
+      pushFailed: pushResult.failed,
+    });
   } catch (error) {
     next(error);
   }

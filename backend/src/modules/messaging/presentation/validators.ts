@@ -10,7 +10,7 @@ export const createConversationSchema = z.object({
 
 export const sendMessageSchema = z.object({
   content: z.string().min(1).max(5000),
-  type: z.enum(['TEXT', 'VOICE_NOTE', 'IMAGE', 'FILE']).optional().default('TEXT'),
+  type: z.enum(['TEXT', 'VOICE_NOTE', 'IMAGE', 'FILE', 'VIDEO_CALL']).optional().default('TEXT'),
 });
 
 export const messagesQuerySchema = z.object({

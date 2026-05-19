@@ -4,7 +4,7 @@ import { ProgramCard } from "@/components/dashboard/program-card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useState } from "react";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles, Library } from "lucide-react";
 import Link from "next/link";
 
 export default function ProgramsPage() {
@@ -19,12 +19,20 @@ export default function ProgramsPage() {
             Workout and nutrition programs for your clients
           </p>
         </div>
-        <Link href="/dashboard/ai-builder">
-          <Button className="gap-2">
-            <Sparkles className="h-4 w-4" />
-            Create with AI
-          </Button>
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/dashboard/programs/templates">
+            <Button variant="outline" className="gap-2">
+              <Library className="h-4 w-4" />
+              Template Library
+            </Button>
+          </Link>
+          <Link href="/dashboard/ai-builder">
+            <Button className="gap-2">
+              <Sparkles className="h-4 w-4" />
+              Create with AI
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -60,9 +68,17 @@ export default function ProgramsPage() {
           </div>
         </TabsContent>
         <TabsContent value="templates">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-            <ProgramCard id="5" name="Beginner Full Body" type="workout" durationWeeks={6} isTemplate lastUpdated="2 weeks ago" />
-            <ProgramCard id="6" name="Meal Prep Template" type="nutrition" isTemplate lastUpdated="1 month ago" />
+          <div className="text-center py-12 mt-4 border-2 border-dashed rounded-xl">
+            <Library className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+            <h3 className="text-lg font-semibold text-gray-600">Browse the Template Library</h3>
+            <p className="text-sm text-muted-foreground mt-1 mb-4">
+              30+ pre-built workout programs ready to copy, customize, and assign.
+            </p>
+            <Link href="/dashboard/programs/templates">
+              <Button>
+                <Library className="h-4 w-4 mr-2" /> Open Template Library
+              </Button>
+            </Link>
           </div>
         </TabsContent>
       </Tabs>

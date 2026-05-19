@@ -6,6 +6,9 @@
  * PUT    /api/workouts/plans/:id              — update plan
  * DELETE /api/workouts/plans/:id              — delete plan
  * POST   /api/workouts/plans/:id/assign       — coach assigns to clients
+ * GET    /api/workouts/templates              — browse template library
+ * POST   /api/workouts/templates/:id/copy     — copy template to my programs
+ * POST   /api/workouts/templates/:id/assign   — copy and assign template to clients
  * POST   /api/workouts/sessions               — log session
  * GET    /api/workouts/sessions               — session history
  * GET    /api/workouts/sessions/:id           — session detail
@@ -19,12 +22,15 @@ import { authMiddleware, type AuthRequest } from '../../../infrastructure/middle
 import { requireRole } from '../../../infrastructure/middleware/requireRole.js';
 import { validate } from '../../../infrastructure/middleware/validate.js';
 import { uploadPhoto } from '../../../infrastructure/middleware/upload.js';
+import { auditLog } from '../../../infrastructure/middleware/audit.js';
 import {
   createPlanSchema,
   updatePlanSchema,
   assignPlanSchema,
   logSessionSchema,
   sessionQuerySchema,
+  templateQuerySchema,
+  assignTemplateSchema,
 } from './validators.js';
 import { PrismaWorkoutAdapter } from '../infrastructure/adapters/PrismaWorkoutAdapter.js';
 import { redis } from '../../../infrastructure/redis/RedisConnection.js';
@@ -156,6 +162,153 @@ router.post('/workouts/plans/:id/assign', authMiddleware, requireRole('COACH', '
   }
 });
 
+// ─── TEMPLATE LIBRARY ──────────────────────────
+
+router.get('/workouts/templates', authMiddleware, validate({ query: templateQuerySchema }), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
+    const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true, role: true } });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const { category, difficulty, tags, search, cursor, limit } = req.query as any;
+
+    // Build shared filter criteria
+    const filters: any = {};
+    if (category) filters.category = category;
+    if (difficulty) filters.difficulty = difficulty.toUpperCase();
+
+    if (tags && typeof tags === 'string') {
+      const tagList = tags.split(',').map((t: string) => t.trim()).filter(Boolean);
+      if (tagList.length > 0) filters.tags = { hasSome: tagList };
+    }
+
+    // System template branch
+    const systemBranch: any = { isSystemTemplate: true, ...filters };
+    if (search && typeof search === 'string') {
+      systemBranch.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const orBranches: any[] = [systemBranch];
+
+    // Coach's own templates (coaches only)
+    if (user.role === 'COACH') {
+      const coachBranch: any = { isTemplate: true, coachId: user.id, ...filters };
+      if (search && typeof search === 'string') {
+        coachBranch.OR = [
+          { name: { contains: search, mode: 'insensitive' } },
+          { description: { contains: search, mode: 'insensitive' } },
+        ];
+      }
+      orBranches.push(coachBranch);
+    }
+
+    const where: any = { OR: orBranches };
+
+    const templates = await prisma.workoutPlan.findMany({
+      where,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      take: limit,
+      orderBy: { generatedAt: 'desc' },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        category: true,
+        tags: true,
+        difficulty: true,
+        isTemplate: true,
+        isSystemTemplate: true,
+        exercises: true,
+        schedule: true,
+        generatedAt: true,
+        coachId: true,
+      },
+    });
+
+    const nextCursor = templates.length === limit ? templates[templates.length - 1].id : null;
+    res.json({ data: templates, nextCursor });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/workouts/templates/:id/copy', authMiddleware, requireRole('COACH', 'ADMIN'), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
+    const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true } });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const template = await prisma.workoutPlan.findUnique({ where: { id: req.params.id } });
+    if (!template) return res.status(404).json({ error: 'Template not found' });
+    if (!template.isTemplate && !template.isSystemTemplate) {
+      return res.status(400).json({ error: 'Plan is not a template' });
+    }
+
+    const copied = await prisma.workoutPlan.create({
+      data: {
+        userId: user.id,
+        name: `${template.name} (Copy)`,
+        description: template.description,
+        exercises: template.exercises as Prisma.InputJsonValue[],
+        schedule: template.schedule as Prisma.InputJsonValue,
+        coachId: user.id,
+        isTemplate: false,
+        isSystemTemplate: false,
+        category: template.category,
+        tags: template.tags,
+        status: 'DRAFT',
+      },
+    });
+
+    res.status(201).json(copied);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/workouts/templates/:id/assign', authMiddleware, requireRole('COACH', 'ADMIN'), validate({ body: assignTemplateSchema }), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
+    const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true } });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const template = await prisma.workoutPlan.findUnique({ where: { id: req.params.id } });
+    if (!template) return res.status(404).json({ error: 'Template not found' });
+    if (!template.isTemplate && !template.isSystemTemplate) {
+      return res.status(400).json({ error: 'Plan is not a template' });
+    }
+
+    const assignments = await Promise.all(
+      req.body.clientIds.map((clientId: string) =>
+        prisma.workoutPlan.create({
+          data: {
+            userId: clientId,
+            name: template.name,
+            description: template.description,
+            exercises: template.exercises as Prisma.InputJsonValue[],
+            schedule: template.schedule as Prisma.InputJsonValue,
+            coachId: user.id,
+            isTemplate: false,
+            isSystemTemplate: false,
+            category: template.category,
+            tags: template.tags,
+          },
+        }).then(p => {
+          redis.del(`cache:workout:${clientId}`);
+          return p;
+        })
+      )
+    );
+
+    res.status(201).json({ message: `Template assigned to ${assignments.length} client(s)`, assignments });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ─── WORKOUT SESSIONS ──────────────────────────
 
 router.post('/workouts/sessions', authMiddleware, validate({ body: logSessionSchema }), async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -182,7 +335,7 @@ router.post('/workouts/sessions', authMiddleware, validate({ body: logSessionSch
   }
 });
 
-router.get('/workouts/sessions', authMiddleware, validate({ query: sessionQuerySchema }), async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.get('/workouts/sessions', authMiddleware, auditLog('READ_SESSIONS', 'WorkoutSession'), validate({ query: sessionQuerySchema }), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     if (!req.user?.uid) return res.status(401).json({ error: 'No user in token' });
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user.uid }, select: { id: true } });

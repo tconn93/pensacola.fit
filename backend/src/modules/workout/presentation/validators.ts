@@ -57,3 +57,16 @@ export const sessionQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
   planId: z.string().optional(),
 });
+
+export const templateQuerySchema = z.object({
+  category: z.string().optional(),
+  difficulty: z.string().optional(),
+  tags: z.string().optional(),
+  search: z.string().optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+export const assignTemplateSchema = z.object({
+  clientIds: z.array(z.string()).min(1),
+});

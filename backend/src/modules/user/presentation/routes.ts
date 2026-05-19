@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import type { Response, NextFunction } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { Queue } from 'bullmq';
 import admin from 'firebase-admin';
 import pino from 'pino';
 
@@ -233,6 +234,125 @@ router.get('/coaches/:coachId/clients/:clientId/overview', authMiddleware, requi
       recentCheckIns,
       recentFoodEntries,
       habitStreaks,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── RIGHT-TO-DELETION (GDPR Article 17) ───────────
+
+router.post('/user/delete-my-data', authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) {
+      return res.status(401).json({ error: 'No user in token' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { firebaseUid: req.user.uid },
+      select: { id: true, role: true },
+    });
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    // Only allow CLIENT and COACH roles to self-delete
+    if (user.role === 'ADMIN') {
+      return res.status(400).json({ error: 'Admin accounts must be deleted via admin panel' });
+    }
+
+    // Queue the actual deletion to BullMQ (heavy operation — don't block the request)
+    const deletionQueue = new Queue('data-deletion', {
+      connection: { url: process.env.REDIS_URL! },
+      prefix: 'fit',
+      defaultJobOptions: {
+        removeOnComplete: 10,
+        removeOnFail: 50,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 5000 },
+      },
+    });
+
+    const job = await deletionQueue.add('delete-user-data', {
+      userId: user.id,
+      requestedBy: user.id,
+      reason: 'Self-service deletion request',
+    });
+
+    const confirmationCode = job.id || 'pending';
+
+    logger.info({ userId: user.id, jobId: job.id }, 'Data deletion job queued');
+
+    // Log the deletion request
+    await prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: 'DELETE_USER_DATA_REQUESTED',
+        resource: 'User',
+        resourceId: user.id,
+        ipAddress: req.ip || req.socket.remoteAddress || 'unknown',
+        userAgent: req.headers['user-agent'] as string || null,
+        metadata: { confirmationCode },
+      },
+    });
+
+    res.status(202).json({
+      message: 'Data deletion request received. Your data will be deleted shortly.',
+      confirmationCode,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/admin/delete-user-data', authMiddleware, requireRole('ADMIN'), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user?.uid) {
+      return res.status(401).json({ error: 'No user in token' });
+    }
+
+    const adminUser = await prisma.user.findUnique({
+      where: { firebaseUid: req.user.uid },
+      select: { id: true },
+    });
+    if (!adminUser) {
+      return res.status(404).json({ error: 'Admin user not found' });
+    }
+
+    const { userId, reason } = req.body as { userId: string; reason: string };
+
+    if (!userId || !reason) {
+      return res.status(400).json({ error: 'userId and reason are required' });
+    }
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true },
+    });
+    if (!targetUser) {
+      return res.status(404).json({ error: 'Target user not found' });
+    }
+
+    // Log the admin-initiated deletion
+    await prisma.auditLog.create({
+      data: {
+        userId: adminUser.id,
+        action: 'DELETE_USER_DATA_REQUESTED_ADMIN',
+        resource: 'User',
+        resourceId: userId,
+        ipAddress: req.ip || req.socket.remoteAddress || 'unknown',
+        userAgent: req.headers['user-agent'] as string || null,
+        metadata: { reason, initiatedBy: adminUser.id },
+      },
+    });
+
+    // Import and execute the deletion immediately for admin-initiated requests
+    const { deleteUserData } = await import('../../../infrastructure/data-deletion.js');
+    const result = await deleteUserData(userId, prisma);
+
+    res.json({
+      message: `User data deleted for ${targetUser.email}. The user record has been anonymized.`,
+      result,
     });
   } catch (error) {
     next(error);

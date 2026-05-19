@@ -32,7 +32,14 @@
       "branchingStrategy": null
     }
   },
-  "customNotes": [],
+  "customNotes": [
+    {
+      "timestamp": 1779225542912,
+      "source": "manual",
+      "category": "architecture",
+      "content": "**Program Template Library**: Added 30 system workout templates (strength, hypertrophy, weight loss, home/bodyweight, sports performance, general fitness, rehab categories) seeded in prisma/seed.ts. WorkoutPlan model extended with category String?, difficulty Difficulty?, tags String[], isSystemTemplate Boolean. Template API endpoints: GET /api/workouts/templates (with filtering/pagination), POST /api/workouts/templates/:id/copy, POST /api/workouts/templates/:id/assign. Frontend template library UI at /dashboard/programs/templates with search, category/difficulty/tag filters, detail preview modal, copy-to-my-programs, and assign-to-clients functionality."
+    }
+  ],
   "directoryMap": {
     "backend": {
       "path": "backend",

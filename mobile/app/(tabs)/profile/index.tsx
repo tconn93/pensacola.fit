@@ -12,10 +12,13 @@ import { useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme";
-import { apiFetch, ApiError } from "@/lib/api-client";
+import { apiFetch, ApiError, getApiUrl } from "@/lib/api-client";
+import { createVideoRoom, joinVideoCall } from "@/lib/video-calls";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import * as FileSystem from "expo-file-system";
+import * as Sharing from "expo-sharing";
 
 interface Integration {
   id: string;
@@ -140,6 +143,73 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleVideoCall = async () => {
+    if (!token) {
+      Alert.alert("Error", "You must be signed in to start a video call.");
+      return;
+    }
+    try {
+      const roomUrl = await createVideoRoom(token, {
+        title: `${user?.displayName ?? "Athlete"}'s Video Call`,
+      });
+      await joinVideoCall(roomUrl);
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Failed to start video call";
+      Alert.alert("Video Call Failed", message);
+    }
+  };
+
+  const [exportLoading, setExportLoading] = useState<string | null>(null);
+
+  const handleExport = async (type: "progress" | "workouts" | "nutrition" | "report") => {
+    if (!token) {
+      Alert.alert("Error", "You must be signed in to export data.");
+      return;
+    }
+    setExportLoading(type);
+    try {
+      const apiUrl = getApiUrl();
+      let url = "";
+      if (type === "report") {
+        // Default to current week's Monday
+        const d = new Date();
+        d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+        const weekStart = d.toISOString().slice(0, 10);
+        url = `${apiUrl}/api/export/report/pdf?userId=me&weekStart=${weekStart}`;
+      } else {
+        const from = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const to = new Date().toISOString().slice(0, 10);
+        url = `${apiUrl}/api/export/${type}/csv?userId=me&from=${from}&to=${to}`;
+      }
+
+      const ext = type === "report" ? "pdf" : "csv";
+      const fileUri = FileSystem.cacheDirectory + `export-${type}-${Date.now()}.${ext}`;
+
+      const downloadRes = await FileSystem.downloadAsync(url, fileUri, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (downloadRes.status !== 200) {
+        throw new Error(`Download failed with status ${downloadRes.status}`);
+      }
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: type === "report" ? "application/pdf" : "text/csv",
+          dialogTitle: `Share ${type === "report" ? "Weekly Report" : type.charAt(0).toUpperCase() + type.slice(1) + " Data"}`,
+        });
+      } else {
+        Alert.alert("Downloaded", `File saved to ${fileUri}`);
+      }
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Export failed";
+      Alert.alert("Export Failed", message);
+    } finally {
+      setExportLoading(null);
+    }
+  };
+
   const formatLastSync = (lastSyncAt: string | null): string => {
     if (!lastSyncAt) return "Never synced";
     const date = new Date(lastSyncAt);
@@ -188,6 +258,16 @@ export default function ProfileScreen() {
           label: "Email Notifications",
           value: "Weekly digest",
           onPress: () => {},
+        },
+      ],
+    },
+    {
+      title: "Video Calls",
+      items: [
+        {
+          icon: "videocam-outline",
+          label: "Start Video Call",
+          onPress: handleVideoCall,
         },
       ],
     },
@@ -378,6 +458,69 @@ export default function ProfileScreen() {
             </Card>
           </View>
         ))}
+
+        {/* Export My Data */}
+        <View className="px-5 mt-4">
+          <Text className="text-sm font-semibold text-gray-500 uppercase mb-2 ml-1">
+            Export My Data
+          </Text>
+          <Card>
+            <TouchableOpacity
+              onPress={() => handleExport("progress")}
+              disabled={exportLoading !== null}
+              className="flex-row items-center py-3 px-1"
+            >
+              {exportLoading === "progress" ? (
+                <ActivityIndicator size="small" color={branding.primaryColor} style={{ marginRight: 12 }} />
+              ) : (
+                <Ionicons name="document-text-outline" size={20} color={branding.primaryColor} />
+              )}
+              <Text className="ml-3 text-base text-gray-800">Export Progress (CSV)</Text>
+            </TouchableOpacity>
+            <View className="border-t border-gray-100">
+              <TouchableOpacity
+                onPress={() => handleExport("workouts")}
+                disabled={exportLoading !== null}
+                className="flex-row items-center py-3 px-1"
+              >
+                {exportLoading === "workouts" ? (
+                  <ActivityIndicator size="small" color={branding.primaryColor} style={{ marginRight: 12 }} />
+                ) : (
+                  <Ionicons name="barbell-outline" size={20} color={branding.primaryColor} />
+                )}
+                <Text className="ml-3 text-base text-gray-800">Export Workouts (CSV)</Text>
+              </TouchableOpacity>
+            </View>
+            <View className="border-t border-gray-100">
+              <TouchableOpacity
+                onPress={() => handleExport("nutrition")}
+                disabled={exportLoading !== null}
+                className="flex-row items-center py-3 px-1"
+              >
+                {exportLoading === "nutrition" ? (
+                  <ActivityIndicator size="small" color={branding.primaryColor} style={{ marginRight: 12 }} />
+                ) : (
+                  <Ionicons name="nutrition-outline" size={20} color={branding.primaryColor} />
+                )}
+                <Text className="ml-3 text-base text-gray-800">Export Nutrition (CSV)</Text>
+              </TouchableOpacity>
+            </View>
+            <View className="border-t border-gray-100">
+              <TouchableOpacity
+                onPress={() => handleExport("report")}
+                disabled={exportLoading !== null}
+                className="flex-row items-center py-3 px-1"
+              >
+                {exportLoading === "report" ? (
+                  <ActivityIndicator size="small" color={branding.primaryColor} style={{ marginRight: 12 }} />
+                ) : (
+                  <Ionicons name="newspaper-outline" size={20} color={branding.primaryColor} />
+                )}
+                <Text className="ml-3 text-base text-gray-800">Export Weekly Report (PDF)</Text>
+              </TouchableOpacity>
+            </View>
+          </Card>
+        </View>
 
         {/* App Info */}
         <View className="px-5 mt-4">

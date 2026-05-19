@@ -14,6 +14,7 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/clients", label: "Clients", icon: Users },
   { href: "/dashboard/ai-builder", label: "AI Builder", icon: Sparkles },
   { href: "/dashboard/programs", label: "Programs", icon: Dumbbell },
+  { href: "/dashboard/assessments", label: "Assessments", icon: ClipboardList },
   { href: "/dashboard/nutrition", label: "Nutrition", icon: Apple },
   { href: "/dashboard/calendar", label: "Calendar", icon: Calendar },
   { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },

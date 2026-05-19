@@ -50,6 +50,10 @@ import wodRoutes from './modules/wod/presentation/routes.js';
 import motivationalRoutes from './modules/notification/presentation/motivational-routes.js';
 import reactionRoutes from './modules/reaction/presentation/routes.js';
 import badgeRoutes from './modules/badge/presentation/routes.js';
+import videoRoutes from './modules/video/presentation/routes.js';
+import exportRoutes from './modules/export/presentation/routes.js';
+import assessmentRoutes from './modules/assessment/presentation/routes.js';
+import consentRoutes from './modules/consent/presentation/routes.js';
 
 const app = express();
 const prisma = new PrismaClient();
@@ -150,6 +154,10 @@ app.use('/api', wodRoutes);
 app.use('/api', motivationalRoutes);
 app.use('/api', reactionRoutes);
 app.use('/api', badgeRoutes);
+app.use('/api', videoRoutes);
+app.use('/api', exportRoutes);
+app.use('/api', assessmentRoutes);
+app.use('/api', consentRoutes);
 
 // ─── Global Error Handler ──────────────────────
 app.use(errorHandler);
@@ -206,6 +214,63 @@ const motivationalQueue = new Queue('motivational', { connection: { url: process
 const { scheduleMotivationalChecks } = await import('./infrastructure/motivational-scheduler.js');
 scheduleMotivationalChecks(motivationalQueue);
 
+// ─── Data Retention (GDPR/HIPAA) ────────────────────
+const retentionQueue = new Queue('data-retention', { connection: { url: process.env.REDIS_URL! } });
+const { runRetentionCleanup } = await import('./infrastructure/data-retention.js');
+
+// Worker to execute retention cleanup jobs
+const retentionWorker = new Worker('data-retention', async (_job) => {
+  logger.info('Running data retention cleanup...');
+  const result = await runRetentionCleanup(prisma);
+  logger.info({ result }, 'Data retention cleanup completed');
+}, {
+  connection: { url: process.env.REDIS_URL! },
+});
+
+retentionWorker.on('completed', (job) => logger.info({ jobId: job.id }, 'Retention cleanup job completed'));
+retentionWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err }, 'Retention cleanup job failed'));
+
+// Schedule weekly cleanup (Sunday at 3am)
+retentionQueue.getRepeatableJobs().then(jobs => {
+  for (const job of jobs) {
+    if (job.name === 'retention-cleanup') {
+      retentionQueue.removeRepeatableByKey(job.key).catch(() => {});
+    }
+  }
+}).then(() => {
+  retentionQueue.add('retention-cleanup', {}, {
+    repeat: { pattern: '0 3 * * 0' }, // Sunday at 3am
+    removeOnComplete: true,
+    removeOnFail: 100,
+  }).then(() => {
+    logger.info('Data retention cleanup scheduled (weekly, Sunday 3am)');
+  }).catch((err: Error) => {
+    logger.error({ err }, 'Failed to schedule retention cleanup');
+  });
+}).catch((err: Error) => {
+  logger.error({ err }, 'Failed to clean up repeatable retention jobs');
+});
+
+// ─── Data Deletion Worker (GDPR Right-to-Delete) ──
+const deletionWorker = new Worker('data-deletion', async (job) => {
+  const { userId } = job.data as { userId: string; requestedBy: string; reason: string };
+  logger.info({ jobId: job.id, userId }, 'Processing data deletion job');
+  try {
+    const { deleteUserData } = await import('./infrastructure/data-deletion.js');
+    const result = await deleteUserData(userId, prisma);
+    logger.info({ jobId: job.id, userId, result }, 'Data deletion job completed');
+  } catch (err) {
+    logger.error({ jobId: job.id, userId, err }, 'Data deletion job failed');
+    throw err;
+  }
+}, {
+  connection: { url: process.env.REDIS_URL! },
+  concurrency: 2,
+});
+
+deletionWorker.on('completed', (job) => logger.info({ jobId: job.id }, 'Data deletion job completed'));
+deletionWorker.on('failed', (job, err) => logger.error({ jobId: job?.id, err }, 'Data deletion job failed'));
+
 app.listen(PORT, '0.0.0.0', () => {
   logger.info({ port: PORT }, 'Server running');
 });
@@ -213,7 +278,10 @@ app.listen(PORT, '0.0.0.0', () => {
 const shutdown = async () => {
   logger.info('Shutting down...');
   await sagaWorker.close();
+  await deletionWorker.close();
+  await retentionWorker.close();
   await motivationalQueue.close();
+  await retentionQueue.close();
   await prisma.$disconnect();
   await redis.disconnect();
   process.exit(0);

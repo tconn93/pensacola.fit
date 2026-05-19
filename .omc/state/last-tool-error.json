@@ -1,7 +1,0 @@
-{
-  "tool_name": "mcp__plugin_oh-my-claudecode_t__lsp_diagnostics",
-  "tool_input_preview": "{\"file\":\"/mnt/c/Users/tyler/projects/pensacola.fit/backend/src/infrastructure/middleware/auth.ts\"}",
-  "error": "Language server 'typescript-language-server' not found.\nInstall with: npm install -g typescript-language-server typescript",
-  "timestamp": "2026-05-19T15:38:12.570Z",
-  "retry_count": 2
-}

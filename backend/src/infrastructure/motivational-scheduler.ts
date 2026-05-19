@@ -9,6 +9,7 @@
 import { PrismaClient } from '@prisma/client';
 import { Queue } from 'bullmq';
 import pino from 'pino';
+import { sendPush } from './fcm.js';
 
 const prisma = new PrismaClient();
 const logger = pino({ level: process.env.LOG_LEVEL || 'info' });
@@ -18,6 +19,8 @@ const NOTIFICATION_CHANNELS = {
   HABIT_NUDGE: 'habit_nudge',
   MILESTONE: 'milestone',
   STREAK_RISK: 'streak_risk',
+  CHECK_IN_REMINDER: 'checkin_reminder',
+  COACH_CHECK_IN_ALERT: 'coach_checkin_alert',
 } as const;
 
 interface MotivationalConfig {
@@ -170,6 +173,93 @@ export async function checkMotivationalTriggers(): Promise<{ notificationsSent: 
         }
       }
     }
+
+    // ── Check-In Reminders ─────────────────────────
+    // Query all active CoachClient relationships and check if clients
+    // are overdue for their weekly/bi-weekly check-in.
+    const coachRelationships = await prisma.coachClient.findMany({
+      where: { status: 'active' },
+      include: {
+        client: {
+          select: {
+            id: true,
+            email: true,
+            profile: true,
+            pushTokens: { where: { isActive: true }, select: { token: true, platform: true } },
+          },
+        },
+        coach: {
+          select: {
+            id: true,
+            email: true,
+            pushTokens: { where: { isActive: true }, select: { token: true, platform: true } },
+          },
+        },
+      },
+    });
+
+    for (const rel of coachRelationships) {
+      // Find the client's most recent check-in
+      const lastCheckIn = await prisma.checkIn.findFirst({
+        where: { clientId: rel.clientId },
+        orderBy: { date: 'desc' },
+        select: { date: true },
+      });
+
+      const msInDay = 24 * 60 * 60 * 1000;
+      const daysSinceLastCheckIn = lastCheckIn
+        ? Math.floor((now.getTime() - lastCheckIn.date.getTime()) / msInDay)
+        : Infinity;
+
+      const cadenceDays = rel.checkinCadenceDays || 7;
+      const isOverdue = daysSinceLastCheckIn > cadenceDays;
+
+      if (!isOverdue) continue;
+
+      // 1. Send reminder to client (if not already sent within last 24h)
+      const canSendReminder =
+        !rel.lastCheckinReminderAt ||
+        (now.getTime() - rel.lastCheckinReminderAt.getTime()) > msInDay;
+
+      if (canSendReminder && rel.client.pushTokens.length > 0) {
+        await createNotification(
+          rel.client.id,
+          'Check-In Reminder',
+          "Time for your check-in! Your coach would love to hear how you're doing.",
+          NOTIFICATION_CHANNELS.CHECK_IN_REMINDER,
+        );
+        notificationsSent++;
+        details.push(`Check-in reminder: ${rel.client.email}`);
+
+        // Update lastCheckinReminderAt so we don't spam
+        await prisma.coachClient.update({
+          where: { id: rel.id },
+          data: { lastCheckinReminderAt: now },
+        });
+      }
+
+      // 2. Alert coach if client is >2 days past the cadence (48h grace)
+      const coachAlertThreshold = cadenceDays + 2;
+      if (daysSinceLastCheckIn > coachAlertThreshold) {
+        // Only alert the coach once per overdue cycle — we use
+        // the client-side reminder timestamp as a proxy to avoid spamming.
+        // If a reminder was already sent and it's been < 24h since then,
+        // skip the coach alert (it was likely already sent alongside the reminder).
+        if (canSendReminder && rel.coach.pushTokens.length > 0) {
+          const clientName =
+            (rel.client.profile as Record<string, unknown> | null)?.name ||
+            rel.client.email;
+          await createNotification(
+            rel.coach.id,
+            'Client Check-In Overdue',
+            `${clientName} hasn't submitted their check-in. Reach out to them!`,
+            NOTIFICATION_CHANNELS.COACH_CHECK_IN_ALERT,
+          );
+          notificationsSent++;
+          details.push(`Coach alert: ${rel.coach.email} for ${rel.client.email}`);
+        }
+      }
+    }
   } catch (error) {
     logger.error({ err: error }, 'Error in motivational check');
   }
@@ -189,6 +279,15 @@ async function createNotification(userId: string, title: string, body: string, c
         data: {},
       },
     });
+
+    // Send push via FCM/APNs
+    const pushTokens = await prisma.pushToken.findMany({
+      where: { userId, isActive: true },
+      select: { token: true },
+    });
+    for (const t of pushTokens) {
+      await sendPush(t.token, { title, body });
+    }
   } catch (error) {
     logger.error({ err: error, userId }, 'Failed to create notification');
   }

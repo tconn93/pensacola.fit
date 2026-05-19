@@ -35,3 +35,11 @@ export const generateReportSchema = z.object({
   weekStart: z.string().datetime().optional(), // defaults to current Monday
   coachNotes: z.string().max(5000).optional(),
 });
+
+export const updateCheckinCadenceSchema = z.object({
+  checkinCadenceDays: z.number().int().min(1).max(30),
+});
+
+export const checkinStatusQuerySchema = z.object({
+  clientId: z.string().optional(), // for coach viewing specific client
+});

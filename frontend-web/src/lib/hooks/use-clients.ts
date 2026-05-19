@@ -119,3 +119,43 @@ export function useRevokeInvitation(coachId: string) {
     },
   });
 }
+
+// ── Check-In Cadence & Compliance ──
+
+export interface CheckinComplianceEntry {
+  clientId: string;
+  clientName: string;
+  lastCheckinDate: string | null;
+  daysSinceLastCheckin: number | null;
+  cadenceDays: number;
+  isOverdue: boolean;
+  reminderSent: boolean;
+}
+
+export function useCheckinCompliance(coachId: string) {
+  return useQuery<CheckinComplianceEntry[]>({
+    queryKey: ["checkin-compliance", coachId],
+    queryFn: () => api.get(`/api/coaches/${coachId}/checkin-compliance`),
+    enabled: !!coachId,
+  });
+}
+
+export function useUpdateCheckinCadence(coachId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      clientId,
+      checkinCadenceDays,
+    }: {
+      clientId: string;
+      checkinCadenceDays: number;
+    }) =>
+      api.put(`/api/coaches/${coachId}/clients/${clientId}/checkin-cadence`, {
+        checkinCadenceDays,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["checkin-compliance", coachId] });
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+    },
+  });
+}
