@@ -24,6 +24,13 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 222.2 84% 4.9%;
     --radius: 0.5rem;
+
+    /* Brand / white-label colors — overridden by BrandingProvider */
+    --brand-primary: 222.2 47.4% 11.2%;
+    --brand-secondary: 210 40% 96%;
+    --brand-accent: 210 40% 96%;
+    --brand-background: 0 0% 100%;
+    --brand-foreground: 222.2 84% 4.9%;
   }
 
   .dark {

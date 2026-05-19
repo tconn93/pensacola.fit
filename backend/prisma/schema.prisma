@@ -1,5 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Pensacola.Fit — GO-LIVE Database Schema
+// PostgreSQL via Prisma. Provider: postgresql
 
 generator client {
   provider = "prisma-client-js"
@@ -10,58 +10,843 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id          String         @id @default(cuid())
-  firebaseUid String?        @unique
-  email       String         @unique
-  profile     Json           // {name, age, weight, height, goals: string[], fitnessLevel: 'beginner'|'intermediate'|'advanced', preferences: Json }
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  workoutPlans WorkoutPlan[]
-  mealPlans   MealPlan[]
-  progress    Progress[]
-  sessions    WorkoutSession[]
+// ──────────────────────────────────────────────
+// ENUMS
+// ──────────────────────────────────────────────
+
+enum Role {
+  COACH
+  CLIENT
+  ADMIN
 }
 
+enum BrandingTier {
+  PRO
+  STUDIO
+}
+
+enum HabitCategory {
+  WATER
+  STEPS
+  SLEEP
+  MINDFULNESS
+  NUTRITION
+  RECOVERY
+  GENERAL
+  CUSTOM
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ChallengeType {
+  LEADERBOARD
+  THRESHOLD
+}
+
+enum IntegrationProvider {
+  APPLE_HEALTH
+  GOOGLE_FIT
+  GARMIN
+  FITBIT
+  WITHINGS
+  MYFITNESSPAL
+  ZAPIER
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  TRIALING
+  INCOMPLETE
+  INCOMPLETE_EXPIRED
+  UNPAID
+  PAUSED
+}
+
+enum PaymentStatus {
+  SUCCEEDED
+  PENDING
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum ProductType {
+  PACKAGE
+  MEMBERSHIP
+  SESSION
+  DIGITAL
+}
+
+enum EventType {
+  WORKOUT
+  APPOINTMENT
+  CLASS
+}
+
+enum MessageType {
+  TEXT
+  VOICE_NOTE
+  IMAGE
+  FILE
+}
+
+enum PlanStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+// ──────────────────────────────────────────────
+// USER & ROLES
+// ──────────────────────────────────────────────
+
+model Gym {
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  phone     String?
+  email     String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branding         BrandingConfig?
+  teams            Team[]
+  coaches          User[]          @relation("GymCoaches")
+  clients          User[]          @relation("GymClients")
+  invitations      Invitation[]
+  communityGroups  CommunityGroup[]
+  wods             Wod[]
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  gymId     String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  gym     Gym    @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  coaches User[] @relation("TeamCoaches")
+
+  @@index([gymId])
+}
+
+model User {
+  id          String   @id @default(cuid())
+  firebaseUid       String?  @unique
+  email             String   @unique
+  stripeCustomerId  String?  @unique
+  role              Role     @default(CLIENT)
+  profile     Json /// { name, age, weightKg, heightCm, goals: string[], fitnessLevel, preferences }
+  tags        String[] @default([])
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Gym / Team affiliations
+  gymId  String?
+  gym    Gym?    @relation("GymClients", fields: [gymId], references: [id])
+  teamId String?
+  team   Team?   @relation("TeamCoaches", fields: [teamId], references: [id])
+
+  // Coach-client relationship (coach manages many clients)
+  coachId String?
+  coach   User?   @relation("CoachClients", fields: [coachId], references: [id])
+  clients User[]  @relation("CoachClients")
+
+  // Coach's gym ownership
+  ownedGymId String?
+  ownedGym   Gym?    @relation("GymCoaches", fields: [ownedGymId], references: [id])
+
+  // Existing relations
+  workoutPlans WorkoutPlan[]
+  mealPlans    MealPlan[]
+  progress     Progress[]
+  sessions     WorkoutSession[]
+
+  // New relations
+  exercises              Exercise[]
+  habitAssignments       HabitAssignment[]         @relation("ClientHabits")
+  habitLogs              HabitLog[]
+  habitStreaks           HabitStreak[]
+  habitCoached           HabitAssignment[]         @relation("CoachAssignedHabits")
+  messages               Message[]
+  conversationParts      ConversationParticipant[]
+  subscriptions          Subscription[]
+  payments               Payment[]
+  purchaseRecords        PurchaseRecord[]
+  calendarEvents         CalendarEvent[]
+  eventBookings          EventBooking[]
+  challengeParticipants  ChallengeParticipant[]
+  challengeEntries       ChallengeEntry[]
+  groupMemberships       GroupMember[]
+  groupPosts             GroupPost[]
+  foodEntries            FoodEntry[]
+  dailyNutritionLogs     DailyNutritionLog[]
+  groceryLists           GroceryList[]
+  mealPrepTasks          MealPrepTask[]
+  checkIns               CheckIn[]                 @relation("ClientCheckIns")
+  weeklyReportsClient    WeeklyReport[]            @relation("ClientReports")
+  weeklyReportsCoach     WeeklyReport[]            @relation("CoachReports")
+  integrations           Integration[]
+  pushTokens             PushToken[]
+  notificationLogs       NotificationLog[]
+  authoredCheckIns       CheckIn[]                 @relation("CoachCheckIns")
+  coachInvitations       Invitation[]              @relation("CoachInvitations")
+  coachedByRecords       CoachClient[]             @relation("ClientRelation")
+  coachingRecords        CoachClient[]             @relation("CoachRelation")
+  createdChallenges      Challenge[]               @relation("ChallengeCreator")
+  createdCommunityGroups CommunityGroup[]          @relation("CommunityGroupCreator")
+  authoredHabits         Habit[]                   @relation("HabitCoach")
+  wods                  Wod[]
+  reactions             Reaction[]
+
+  @@index([email])
+  @@index([firebaseUid])
+  @@index([coachId])
+  @@index([gymId])
+  @@index([teamId])
+}
+
+model CoachClient {
+  id        String   @id @default(cuid())
+  coachId   String
+  clientId  String
+  status    String   @default("active") /// active | pending | archived
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  coach  User @relation("CoachRelation", fields: [coachId], references: [id], onDelete: Cascade)
+  client User @relation("ClientRelation", fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([coachId, clientId])
+  @@index([coachId])
+  @@index([clientId])
+}
+
+// ──────────────────────────────────────────────
+// WHITE-LABEL BRANDING
+// ──────────────────────────────────────────────
+
+model BrandingConfig {
+  id                 String       @id @default(cuid())
+  gymId              String       @unique
+  appName            String
+  logoUrl            String?
+  splashUrl          String?
+  primaryColor       String       @default("#1a73e8")
+  secondaryColor     String       @default("#34a853")
+  accentColor        String       @default("#ea4335")
+  welcomeVideoUrl    String?
+  customBadges       Json         @default("[]")
+  brandingTier       BrandingTier @default(PRO)
+  iosAppStoreUrl     String?
+  androidAppStoreUrl String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+}
+
+// ──────────────────────────────────────────────
+// EXERCISE LIBRARY
+// ──────────────────────────────────────────────
+
+model Exercise {
+  id           String     @id @default(cuid())
+  name         String
+  description  String?
+  muscleGroups String[] /// e.g. [CHEST, TRICEPS, SHOULDERS]
+  equipment    String[] /// e.g. [DUMBBELL, BARBELL, BODYWEIGHT]
+  videoUrl     String?
+  instructions Json       @default("[]") /// Step-by-step instructions as JSON array
+  difficulty   Difficulty @default(BEGINNER)
+  isCustom     Boolean    @default(false)
+  coachId      String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  coach User? @relation(fields: [coachId], references: [id], onDelete: SetNull)
+
+  @@index([coachId])
+  @@index([difficulty])
+  @@index([name])
+}
+
+// ──────────────────────────────────────────────
+// WORKOUTS (existing models with new fields)
+// ──────────────────────────────────────────────
+
 model WorkoutPlan {
-  id          String          @id @default(cuid())
+  id          String     @id @default(cuid())
   userId      String
   name        String
   description String?
-  exercises   Json[]          // [{name: string, sets: number, reps: string, rest: number, videoUrl?: string}]
-  schedule    Json            // {durationWeeks: number, days: [{dayOfWeek: number, workouts: string[]} ]}
-  generatedAt DateTime        @default(now())
-  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sessions    WorkoutSession[]
+  exercises   Json[] /// [{ name, sets, reps, rest, videoUrl?, exerciseId? }]
+  schedule    Json /// { durationWeeks, days: [{ dayOfWeek, workouts }], phases?: [{ name, weekStart, weekEnd, focus, deload }] }
+  coachId     String?
+  status      PlanStatus @default(PUBLISHED)
+  isTemplate  Boolean    @default(false)
+  generatedAt DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions WorkoutSession[]
+
+  @@index([userId])
+  @@index([coachId])
+  @@index([status])
 }
 
 model WorkoutSession {
-  id           String      @id @default(cuid())
-  planId       String
-  userId       String
-  date         DateTime
-  completedExercises Json[] // Logged [{exerciseIndex, setsCompleted: [{reps, weight?}]}]
-  duration     Int?        // minutes
-  photos       String[]    // S3 URLs for before/after/progress
-  notes        String?
-  completedAt  DateTime?
-  plan         WorkoutPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  user         User        @relation(fields: [userId], references: [id])
+  id                 String    @id @default(cuid())
+  planId             String
+  userId             String
+  date               DateTime
+  completedExercises Json[] /// [{ exerciseIndex, setsCompleted: [{ reps, weight? }] }]
+  duration           Int? /// minutes
+  photos             String[] /// S3 URLs
+  notes              String?
+  rpe                Int? /// 1-10 Rate of Perceived Exertion
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  plan WorkoutPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id])
 
   @@index([userId])
   @@index([date])
+  @@index([planId])
 }
 
+// ──────────────────────────────────────────────
+// NUTRITION (existing MealPlan + new tracking)
+// ──────────────────────────────────────────────
+
 model MealPlan {
-  id          String   @id @default(cuid())
+  id          String     @id @default(cuid())
   userId      String
   name        String
-  meals       Json[]   // [{name: string, ingredients: string[], calories: number, macros: {protein, carbs, fat}, instructions: string}]
-  groceryList Json     // Aggregated shopping list
-  schedule    Json     // {durationDays: number, dailyMeals: [...]}
-  generatedAt DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meals       Json[] /// [{ name, ingredients: string[], calories, macros: { protein, carbs, fat }, instructions }]
+  groceryList Json /// Aggregated shopping list
+  schedule    Json /// { durationDays, dailyMeals: [...] }
+  coachId     String?
+  status      PlanStatus @default(PUBLISHED)
+  isTemplate  Boolean    @default(false)
+  generatedAt DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  groceryLists  GroceryList[]
+  mealPrepTasks MealPrepTask[]
+
+  @@index([userId])
+  @@index([coachId])
+  @@index([status])
 }
+
+model FoodEntry {
+  id          String   @id @default(cuid())
+  userId      String
+  date        DateTime /// when the food was consumed
+  mealType    String? /// breakfast | lunch | dinner | snack
+  photoUrl    String? /// S3 URL of the meal photo
+  barcode     String? /// UPC/EAN barcode
+  foodName    String
+  brandName   String?
+  servingQty  Float?
+  servingUnit String?
+  calories    Float?
+  macros      Json? /// { proteinG, carbsG, fatG, fiberG, sugarG }
+  usdaData    Json? /// Raw USDA food data if sourced from there
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([barcode])
+}
+
+model DailyNutritionLog {
+  id             String   @id @default(cuid())
+  userId         String
+  date           DateTime
+  targetCalories Float?
+  targetMacros   Json? /// { proteinG, carbsG, fatG }
+  totalCalories  Float?
+  totalMacros    Json? /// { proteinG, carbsG, fatG }
+  waterMl        Float?
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model GroceryList {
+  id         String   @id @default(cuid())
+  userId     String
+  mealPlanId String?
+  name       String   @default("Weekly Grocery List")
+  items      Json[] /// [{ name, category, quantity, unit, purchased, healthySwap? }]
+  weekStart  DateTime /// Monday of the target week
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealPlan MealPlan? @relation(fields: [mealPlanId], references: [id], onDelete: SetNull)
+
+  @@index([userId, weekStart])
+  @@index([mealPlanId])
+}
+
+model MealPrepTask {
+  id         String   @id @default(cuid())
+  userId     String
+  mealPlanId String?
+  date       DateTime /// the day this prep is for
+  mealType   String /// dinner | lunch | breakfast
+  tasks      Json[] /// [{ description, timeOfDay, completed, prepAdvice? }]
+  isComplete Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealPlan MealPlan? @relation(fields: [mealPlanId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([mealPlanId])
+}
+
+// ──────────────────────────────────────────────
+// HABITS & LIFESTYLE
+// ──────────────────────────────────────────────
+
+model Habit {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  category    HabitCategory
+  frequency   String /// daily | weekly | custom (cron expression or days array)
+  targetValue Float /// e.g. 8 (glasses of water), 10000 (steps), 8 (hours sleep)
+  unit        String /// glasses | steps | hours | minutes | sessions | custom
+  isCustom    Boolean       @default(false)
+  coachId     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  coach       User?             @relation("HabitCoach", fields: [coachId], references: [id], onDelete: SetNull)
+  assignments HabitAssignment[]
+  streaks     HabitStreak[]
+
+  @@index([coachId])
+  @@index([category])
+}
+
+model HabitAssignment {
+  id          String    @id @default(cuid())
+  habitId     String
+  coachId     String
+  clientId    String
+  activeFrom  DateTime
+  activeUntil DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  habit  Habit      @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  coach  User       @relation("CoachAssignedHabits", fields: [coachId], references: [id], onDelete: Cascade)
+  client User       @relation("ClientHabits", fields: [clientId], references: [id], onDelete: Cascade)
+  logs   HabitLog[]
+
+  @@unique([habitId, clientId, activeFrom])
+  @@index([clientId])
+  @@index([coachId])
+}
+
+model HabitLog {
+  id           String   @id @default(cuid())
+  assignmentId String
+  userId       String
+  date         DateTime
+  value        Float /// Actual value logged
+  isComplete   Boolean  @default(false)
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  assignment HabitAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, date])
+  @@index([userId, date])
+}
+
+model HabitStreak {
+  id            String    @id @default(cuid())
+  userId        String
+  habitId       String
+  currentStreak Int       @default(0)
+  longestStreak Int       @default(0)
+  lastLogDate   DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, habitId])
+  @@index([userId])
+}
+
+// ──────────────────────────────────────────────
+// MESSAGING
+// ──────────────────────────────────────────────
+
+model Conversation {
+  id        String   @id @default(cuid())
+  title     String?
+  isGroup   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([updatedAt])
+}
+
+model ConversationParticipant {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  isMuted        Boolean   @default(false)
+  joinedAt       DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           MessageType @default(TEXT)
+  content        String? /// text body
+  mediaUrl       String? /// S3 URL for voice notes, images, files
+  metadata       Json? /// { duration, mimeType, thumbnailUrl }
+  isRead         Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+// ──────────────────────────────────────────────
+// PAYMENTS (STRIPE)
+// ──────────────────────────────────────────────
+
+model Product {
+  id          String      @id @default(cuid())
+  stripeId    String      @unique /// Stripe Product ID
+  name        String
+  description String?
+  type        ProductType
+  price       Float /// In cents (Stripe convention) or whole units
+  currency    String      @default("usd")
+  interval    String? /// month | year | week | null for one-time
+  isActive    Boolean     @default(true)
+  metadata    Json?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  subscriptions Subscription[]
+  payments      Payment[]
+  purchases     PurchaseRecord[]
+
+  @@index([type])
+  @@index([isActive])
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  userId               String
+  productId            String
+  stripeSubscriptionId String             @unique
+  status               SubscriptionStatus
+  currentPeriodStart   DateTime
+  currentPeriodEnd     DateTime
+  cancelAtPeriodEnd    Boolean            @default(false)
+  canceledAt           DateTime?
+  trialEnd             DateTime?
+  metadata             Json?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([userId])
+  @@index([stripeSubscriptionId])
+  @@index([status])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  userId          String
+  productId       String?
+  stripePaymentId String        @unique /// Stripe PaymentIntent ID
+  amount          Float
+  currency        String        @default("usd")
+  status          PaymentStatus
+  description     String?
+  metadata        Json?
+  createdAt       DateTime      @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([stripePaymentId])
+}
+
+model PurchaseRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  quantity  Int      @default(1)
+  amount    Float
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([productId])
+}
+
+// ──────────────────────────────────────────────
+// CALENDAR
+// ──────────────────────────────────────────────
+
+model CalendarEvent {
+  id             String    @id @default(cuid())
+  coachId        String
+  title          String
+  description    String?
+  eventType      EventType
+  startTime      DateTime
+  endTime        DateTime
+  maxAttendees   Int?
+  location       String? /// Physical location or virtual meeting URL
+  isRecurring    Boolean   @default(false)
+  recurrenceRule String? /// RFC 5545 RRULE
+  metadata       Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  coach    User           @relation(fields: [coachId], references: [id], onDelete: Cascade)
+  bookings EventBooking[]
+
+  @@index([coachId, startTime])
+  @@index([startTime, endTime])
+}
+
+model EventBooking {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  status    String   @default("confirmed") /// confirmed | canceled | waitlist
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@index([eventId])
+}
+
+// ──────────────────────────────────────────────
+// WORKOUT OF THE DAY (WOD)
+// ──────────────────────────────────────────────
+
+model Wod {
+  id          String     @id @default(cuid())
+  gymId       String
+  coachId     String
+  name        String
+  description String?
+  exercises   Json[]
+  difficulty  Difficulty
+  date        DateTime
+  createdAt   DateTime   @default(now())
+
+  gym   Gym  @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  coach User @relation(fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@unique([gymId, date])
+  @@index([gymId, date])
+}
+
+// ──────────────────────────────────────────────
+// CHALLENGES & COMMUNITY
+// ──────────────────────────────────────────────
+
+model Challenge {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  type        ChallengeType
+  metric      String /// e.g. "totalWeightLifted", "workoutsCompleted", "steps"
+  targetValue Float? /// For THRESHOLD challenges
+  startDate   DateTime
+  endDate     DateTime
+  rules       Json? /// Flexible challenge rules
+  isPublic    Boolean       @default(true)
+  createdBy   String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  creator      User                   @relation("ChallengeCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  participants ChallengeParticipant[]
+  entries      ChallengeEntry[]
+
+  @@index([startDate, endDate])
+  @@index([createdBy])
+}
+
+model ChallengeParticipant {
+  id          String   @id @default(cuid())
+  challengeId String
+  userId      String
+  joinedAt    DateTime @default(now())
+  score       Float    @default(0)
+  rank        Int?
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@index([challengeId])
+  @@index([userId])
+}
+
+model ChallengeEntry {
+  id          String   @id @default(cuid())
+  challengeId String
+  userId      String
+  date        DateTime
+  value       Float /// The metric value for this entry
+  proof       String? /// Optional photo/video proof URL
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([challengeId, userId, date])
+  @@index([userId, date])
+}
+
+// Community
+
+model CommunityGroup {
+  id          String   @id @default(cuid())
+  gymId       String
+  name        String
+  description String?
+  coverUrl    String?
+  isPrivate   Boolean  @default(false)
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  gym     Gym           @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  creator User          @relation("CommunityGroupCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  members GroupMember[]
+  posts   GroupPost[]
+
+  @@index([createdBy])
+  @@index([gymId])
+}
+
+model GroupMember {
+  id       String   @id @default(cuid())
+  groupId  String
+  userId   String
+  role     String   @default("member") /// admin | moderator | member
+  joinedAt DateTime @default(now())
+
+  group CommunityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model GroupPost {
+  id        String   @id @default(cuid())
+  groupId   String
+  authorId  String
+  content   String
+  mediaUrls String[] @default([])
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  group  CommunityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+  @@index([authorId])
+}
+
+// Reactions / Emojis
+
+model Reaction {
+  id         String   @id @default(cuid())
+  userId     String
+  targetType String   /// "message" | "check_in" | "post" | "challenge_entry"
+  targetId   String
+  emoji      String   /// "👏" | "🔥" | "💪" | "🎉" | "❤️" | "🙌"
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, targetId, emoji])
+  @@index([targetType, targetId])
+}
+
+// ──────────────────────────────────────────────
+// PROGRESS & CHECK-INS
+// ──────────────────────────────────────────────
 
 model Progress {
   id           String   @id @default(cuid())
@@ -69,26 +854,171 @@ model Progress {
   date         DateTime @default(now())
   weight       Float?
   bodyFat      Float?
-  measurements Json?    // {chest: number, waist: number, hips: number, etc.}
-  photos       String[] // Progress photos S3 URLs
+  measurements Json? /// { chest, waist, hips, arms, thighs, calves }
+  photos       String[] /// Progress photos S3 URLs
   notes        String?
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
   @@index([userId])
 }
 
+model CheckIn {
+  id             String   @id @default(cuid())
+  clientId       String
+  coachId        String
+  date           DateTime @default(now())
+  weekStart      DateTime /// Monday of the check-in week
+  overallFeeling Int? /// 1-10
+  energyLevel    Int? /// 1-10
+  sleepQuality   Int? /// 1-10
+  stressLevel    Int? /// 1-10
+  appetite       Int? /// 1-10
+  adherenceNotes String? /// How well they followed the plan
+  wins           String? /// What went well this week
+  struggles      String? /// Challenges faced
+  coachNotes     String? /// Coach's response/feedback
+  isCompleted    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  client User @relation("ClientCheckIns", fields: [clientId], references: [id], onDelete: Cascade)
+  coach  User @relation("CoachCheckIns", fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, weekStart])
+  @@index([coachId])
+  @@index([clientId, date])
+}
+
+model WeeklyReport {
+  id                String   @id @default(cuid())
+  clientId          String
+  coachId           String
+  weekStart         DateTime
+  complianceRate    Float? /// Percent of assigned tasks completed
+  workoutsCompleted Int      @default(0)
+  workoutsAssigned  Int      @default(0)
+  habitsCompleted   Int      @default(0)
+  habitsAssigned    Int      @default(0)
+  nutritionScore    Float? /// 0-100
+  weightChange      Float?
+  summary           String? /// AI-generated summary
+  coachFeedback     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  client User @relation("ClientReports", fields: [clientId], references: [id], onDelete: Cascade)
+  coach  User @relation("CoachReports", fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, weekStart])
+  @@index([coachId])
+}
+
+// ──────────────────────────────────────────────
+// INTEGRATIONS
+// ──────────────────────────────────────────────
+
+model Integration {
+  id             String              @id @default(cuid())
+  userId         String
+  provider       IntegrationProvider
+  accessToken    String? /// Encrypted OAuth token
+  refreshToken   String?
+  tokenExpires   DateTime?
+  providerUserId String? /// User's ID in the external system
+  settings       Json? /// Provider-specific settings
+  isActive       Boolean             @default(true)
+  lastSyncAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@index([userId])
+  @@index([provider])
+}
+
+// ──────────────────────────────────────────────
+// PUSH NOTIFICATIONS
+// ──────────────────────────────────────────────
+
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String /// FCM / APNs device token
+  platform  String /// ios | android | web
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, token])
+  @@index([userId])
+}
+
+model NotificationLog {
+  id      String    @id @default(cuid())
+  userId  String
+  title   String
+  body    String
+  data    Json? /// Deep-link payload, etc.
+  channel String    @default("general") /// workout_reminder | habit_nudge | message | challenge
+  isRead  Boolean   @default(false)
+  sentAt  DateTime  @default(now())
+  readAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sentAt])
+  @@index([userId, isRead])
+}
+
+// ──────────────────────────────────────────────
+// OUTBOX (existing, enum updated)
+// ──────────────────────────────────────────────
+
 model OutboxEvent {
-  id           String    @id @default(cuid())
-  aggregateId  String
-  type         String
-  payload      Json
-  status       String    ///'PENDING' | 'PROCESSED' | 'FAILED'
-  attempts     Int       @default(0)
-  error        String?
-  createdAt    DateTime  @default(now())
-  processedAt  DateTime?
+  id          String       @id @default(cuid())
+  aggregateId String
+  type        String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  error       String?
+  createdAt   DateTime     @default(now())
+  processedAt DateTime?
 
   @@index([status, createdAt])
   @@index([aggregateId, type])
+}
+
+// ──────────────────────────────────────────────
+// INVITATIONS (coach → client sign-up links)
+// ──────────────────────────────────────────────
+
+model Invitation {
+  id        String   @id @default(cuid())
+  gymId     String
+  coachId   String
+  email     String?
+  token     String   @unique
+  role      String   @default("CLIENT")
+  message   String?
+  status    String   @default("pending") /// pending | accepted | expired | revoked
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  gym   Gym  @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  coach User @relation("CoachInvitations", fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([status, expiresAt])
+  @@index([coachId])
+  @@index([gymId])
 }

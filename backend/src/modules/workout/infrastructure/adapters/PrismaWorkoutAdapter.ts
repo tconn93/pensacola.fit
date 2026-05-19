@@ -24,8 +24,8 @@ export class PrismaWorkoutAdapter implements WorkoutRepositoryPort {
         userId: plan.userId,
         name: plan.name,
         description: plan.description,
-        exercises: plan.exercises as Prisma.InputJsonValue[],
-        schedule: plan.schedule as Prisma.InputJsonValue,
+        exercises: plan.exercises as unknown as Prisma.InputJsonValue[],
+        schedule: plan.schedule as unknown as Prisma.InputJsonValue,
       },
     });
   }
@@ -61,6 +61,7 @@ export class PrismaWorkoutAdapter implements WorkoutRepositoryPort {
       description: r.description ?? undefined,
       exercises: r.exercises as unknown as Exercise[],
       schedule: r.schedule as unknown as WorkoutSchedule,
+      status: (r as any).status ?? 'DRAFT',
     }));
 
     if (domainPlans.length > 0) {
@@ -91,6 +92,7 @@ export class PrismaWorkoutAdapter implements WorkoutRepositoryPort {
       description: record.description ?? undefined,
       exercises: record.exercises as unknown as Exercise[],
       schedule: record.schedule as unknown as WorkoutSchedule,
+      status: (record as any).status ?? 'draft',
     };
   }
 }

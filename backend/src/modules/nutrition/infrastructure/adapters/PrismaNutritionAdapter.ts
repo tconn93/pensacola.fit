@@ -23,9 +23,9 @@ export class PrismaNutritionAdapter implements NutritionRepositoryPort {
         id: plan.id,
         userId: plan.userId,
         name: plan.name,
-        meals: plan.meals as Prisma.InputJsonValue[],
+        meals: plan.meals as unknown as Prisma.InputJsonValue[],
         groceryList: plan.groceryList as Prisma.InputJsonValue,
-        schedule: plan.schedule as Prisma.InputJsonValue,
+        schedule: plan.schedule as unknown as Prisma.InputJsonValue,
       },
     });
   }
@@ -61,6 +61,7 @@ export class PrismaNutritionAdapter implements NutritionRepositoryPort {
       meals: r.meals as unknown as Meal[],
       groceryList: r.groceryList as unknown as string[],
       schedule: r.schedule as unknown as MealSchedule,
+      status: (r as any).status ?? 'DRAFT',
     }));
 
     if (domainPlans.length > 0) {
@@ -91,6 +92,7 @@ export class PrismaNutritionAdapter implements NutritionRepositoryPort {
       meals: record.meals as unknown as Meal[],
       groceryList: record.groceryList as unknown as string[],
       schedule: record.schedule as unknown as MealSchedule,
+      status: (record as any).status ?? 'DRAFT',
     };
   }
 }

@@ -22,7 +22,7 @@ export class PrismaUserAdapter implements UserRepositoryPort {
     // Assumes user exists (created on signup); throws P2025 if not
     await client.user.update({
       where: { firebaseUid: userId },
-      data: { profile: profile as Prisma.InputJsonValue },
+      data: { profile: profile as unknown as Prisma.InputJsonValue },
     });
   }
 

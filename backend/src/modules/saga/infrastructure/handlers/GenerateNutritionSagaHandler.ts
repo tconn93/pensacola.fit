@@ -47,7 +47,7 @@ export class GenerateNutritionSagaHandler implements SagaHandlerPort {
         };
 
         const plan = await this.generator.generate(input);
-        span.setAttribute('plan.days', plan.days.length || 0);
+        span.setAttribute('plan.days', plan.schedule?.durationDays ?? 0);
 
         await this.nutritionRepo.save(plan, tx);
 

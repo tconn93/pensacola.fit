@@ -47,7 +47,7 @@ export class GenerateWorkoutSagaHandler implements SagaHandlerPort {
         };
 
         const plan = await this.generator.generate(input);
-        span.setAttribute('plan.weeks', plan.weeks.length);
+        span.setAttribute('plan.weeks', plan.schedule?.durationWeeks ?? 0);
 
         await this.workoutRepo.save(plan, tx);
 

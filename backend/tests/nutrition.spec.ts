@@ -1,23 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import OpenAI from 'openai';
-import { OpenAINutritionPlanGeneratorAdapter } from '../src/modules/nutrition/infrastructure/adapters/OpenAINutritionPlanGeneratorAdapter.js';
+
+vi.mock('ai', () => ({
+  generateObject: vi.fn(),
+}));
+
+vi.mock('../src/infrastructure/ai-provider.js', () => ({
+  getAIModel: vi.fn(() => 'mock-model'),
+}));
+
+import { generateObject } from 'ai';
+import { AINutritionPlanGeneratorAdapter } from '../src/modules/nutrition/infrastructure/adapters/AINutritionPlanGeneratorAdapter.js';
 import type { GenerateInput } from '../src/modules/nutrition/domain/ports/NutritionPlanGeneratorPort.js';
-import type { Profile } from '../src/domain/types.js';
+import type { Profile, MealPlan } from '../src/domain/types.js';
 
-vi.mock('openai');
+const mockConfig = { provider: 'openai' as const, apiKey: 'test-key', model: 'gpt-4o-mini' };
 
-const mockOpenAI = new OpenAI({} as any);
-vi.mocked(OpenAI).mockImplementation(() => ({
-  chat: {
-    completions: {
-      create: vi.fn(),
-    },
-  },
-} as any));
-
-describe('OpenAINutritionPlanGeneratorAdapter', () => {
-  const mockGenerate = vi.mocked((mockOpenAI.chat.completions.create as any));
-
+describe('AINutritionPlanGeneratorAdapter', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -34,50 +32,33 @@ describe('OpenAINutritionPlanGeneratorAdapter', () => {
     } as Profile,
   };
 
-  const mockResponse = {
-    choices: [{
-      message: {
-        content: JSON.stringify({
-          name: 'Beginner Nutrition Plan',
-          meals: [{ name: 'Breakfast', ingredients: ['oats'], calories: 400, macros: {proteinG:25, carbsG:50, fatG:10}, instructions: 'cook' }],
-          groceryList: ['oats 1kg'],
-          schedule: { durationDays: 7, dailyMeals: [{ day: 1, meals: ['Breakfast'] }] },
-        }),
+  it('generates meal plan successfully', async () => {
+    vi.mocked(generateObject).mockResolvedValue({
+      object: {
+        name: 'Beginner Nutrition Plan',
+        meals: [{ name: 'Breakfast', ingredients: ['oats'], calories: 400, macros: { proteinG: 25, carbsG: 50, fatG: 10 }, instructions: 'cook' }],
+        groceryList: ['oats 1kg'],
+        schedule: { durationDays: 7, dailyMeals: [{ day: 1, meals: ['Breakfast'] }] },
       },
-    }],
-  };
+    } as any);
 
-  it('generates plan successfully', async () => {
-    mockGenerate.mockResolvedValue(mockResponse as any);
-
-    const adapter = new OpenAINutritionPlanGeneratorAdapter(mockOpenAI as any);
+    const adapter = new AINutritionPlanGeneratorAdapter(mockConfig);
     const plan = await adapter.generate(input);
 
     expect(plan.name).toBe('Beginner Nutrition Plan');
     expect(plan.userId).toBe('user123');
-    expect(mockGenerate).toHaveBeenCalledOnce();
+    expect(generateObject).toHaveBeenCalledOnce();
   });
 
-  it('throws on no content', async () => {
-    mockGenerate.mockResolvedValue({ choices: [{ message: { content: null } }] } as any);
+  it('wraps AI errors', async () => {
+    vi.mocked(generateObject).mockRejectedValue(new Error('API rate limit'));
 
-    const adapter = new OpenAINutritionPlanGeneratorAdapter(mockOpenAI as any);
-    await expect(adapter.generate(input)).rejects.toThrow('No content from OpenAI');
-  });
-
-  it('throws on invalid JSON parse', async () => {
-    mockGenerate.mockResolvedValue({
-      choices: [{ message: { content: 'invalid json {' } }]
-    } as any);
-
-    const adapter = new OpenAINutritionPlanGeneratorAdapter(mockOpenAI as any);
-    await expect(adapter.generate(input)).rejects.toThrow('Invalid JSON');
+    const adapter = new AINutritionPlanGeneratorAdapter(mockConfig);
+    await expect(adapter.generate(input)).rejects.toThrow('AI meal plan generation failed');
   });
 });
 
 describe('PrismaNutritionAdapter', () => {
-  // Integration tests would use test DB
-  // Unit mocks PrismaClient
   it('placeholder for repo tests', () => {
     expect(true).toBe(true);
   });

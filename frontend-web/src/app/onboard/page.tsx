@@ -34,7 +34,8 @@ export default function OnboardPage() {
   const [submitLoading, setSubmitLoading] = useState(false);
 
   const form = useForm<Profile>({
-    resolver: zodResolver(profileSchema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(profileSchema) as any,
     defaultValues: {
       goals: [],
     },

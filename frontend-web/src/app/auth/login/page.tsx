@@ -22,7 +22,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(schema) as any,
   });
 
   const onSubmit = async (data: FormData) => {

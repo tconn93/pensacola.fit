@@ -1,0 +1,92 @@
+# ─── Pensacola.Fit — Fly.io Configuration ───
+# Two app definitions in one repo. Deploy with:
+#   fly deploy --config fly.toml --app pensacola-fit-api
+#   fly deploy --config fly.toml --app pensacola-fit-worker
+#
+# Postgres + Redis are separate Fly apps (fly pg create / fly redis create).
+# Internal networking via .internal DNS names.
+
+app = "pensacola-fit-api"
+primary_region = "iad"
+
+[build]
+  image = "pensacola-fit-api:latest"
+  dockerfile = "backend/Dockerfile.prod"
+
+# ── Environment ──────────────────────────────────
+[env]
+  PORT = "3001"
+  NODE_ENV = "production"
+  LOG_LEVEL = "info"
+
+# ── HTTP Service (API) ──────────────────────────
+[[services]]
+  protocol = "tcp"
+  internal_port = 3001
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+    force_https = true
+
+  # Health check for load balancer
+  [[services.tcp_checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+
+  # HTTP health check
+  [[services.http_checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "get"
+    path = "/health"
+    protocol = "http"
+
+# ── Auto-scaling ────────────────────────────────
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+# ── Worker App (deploy separately) ──────────────
+# To deploy worker:
+#   fly deploy --config fly.toml --app pensacola-fit-worker \
+#     --env "APP_ROLE=worker" \
+#     --command "node dist/worker.js"
+#
+# Worker uses same Dockerfile but different CMD.
+# No HTTP service needed — worker only consumes BullMQ.
+#
+# [[vm]] for worker:
+#   size = "shared-cpu-1x"
+#   memory = "512mb"
+
+# ── Postgres ────────────────────────────────────
+# Created via: fly pg create --name pensacola-fit-db --region iad
+# Attach:      fly pg attach --app pensacola-fit-api pensacola-fit-db
+# The DATABASE_URL secret is set automatically on attach.
+
+# ── Redis ───────────────────────────────────────
+# Created via: fly redis create --name pensacola-fit-redis --region iad
+# Attach:      fly redis attach --app pensacola-fit-api pensacola-fit-redis
+# The REDIS_URL secret is set automatically on attach.
+
+# ── Secrets to set manually ─────────────────────
+# fly secrets set --app pensacola-fit-api \
+#   FIREBASE_PROJECT_ID=... \
+#   FIREBASE_PRIVATE_KEY="..." \
+#   FIREBASE_CLIENT_EMAIL=... \
+#   OPENAI_API_KEY=sk-... \
+#   ANTHROPIC_API_KEY=sk-ant-... \
+#   GOOGLE_AI_API_KEY=... \
+#   AI_PROVIDER=openai \
+#   AI_MODEL=gpt-4o-mini \
+#   STRIPE_SECRET_KEY=sk_live_... \
+#   STRIPE_WEBHOOK_SECRET=whsec_... \
+#   OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-us-central-0.grafana.net/otlp

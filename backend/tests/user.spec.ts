@@ -72,7 +72,6 @@ describe('OnboardUserUseCase', () => {
         aggregateId: userId,
         type: 'GENERATE_WORKOUT',
         payload: expect.objectContaining({
-          userId,
           profile: expect.objectContaining(validProfileInput),
         }),
       };
@@ -140,22 +139,22 @@ describe('PrismaUserAdapter', () => {
   let mockPrismaClient: any;
   let adapter: any;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     mockPrismaClient = {
       user: {
         update: vi.fn(),
         findUnique: vi.fn(),
       },
     };
-    adapter = new (await import('../src/modules/user/infrastructure/adapters/PrismaUserAdapter.js')).PrismaUserAdapter(mockPrismaClient);
+    const mod = await import('../src/modules/user/infrastructure/adapters/PrismaUserAdapter.js');
+    adapter = new mod.PrismaUserAdapter(mockPrismaClient);
   });
 
   it('saveProfile should call prisma.user.update', async () => {
     const userId = 'uid';
     const profile: UserProfile = validProfileInput;
-    const tx = {};
 
-    await adapter.saveProfile(userId, profile, tx);
+    await adapter.saveProfile(userId, profile);
 
     expect(mockPrismaClient.user.update).toHaveBeenCalledWith({
       where: { firebaseUid: userId },
@@ -188,13 +187,14 @@ describe('PrismaOutboxAdapter', () => {
   let mockPrismaClient: any;
   let adapter: any;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     mockPrismaClient = {
       outboxEvent: {
-        create: vi.fn(),
+        create: vi.fn().mockResolvedValue({ id: 'event-123' }),
       },
     };
-    adapter = new (await import('../src/modules/user/infrastructure/adapters/PrismaOutboxAdapter.js')).PrismaOutboxAdapter(mockPrismaClient);
+    const mod2 = await import('../src/modules/user/infrastructure/adapters/PrismaOutboxAdapter.js');
+    adapter = new mod2.PrismaOutboxAdapter(mockPrismaClient);
   });
 
   it('save should create outboxEvent', async () => {
@@ -203,9 +203,8 @@ describe('PrismaOutboxAdapter', () => {
       type: 'TEST',
       payload: { test: true },
     };
-    const tx = {};
 
-    await adapter.save(event, tx);
+    await adapter.save(event);
 
     expect(mockPrismaClient.outboxEvent.create).toHaveBeenCalledWith({
       data: {

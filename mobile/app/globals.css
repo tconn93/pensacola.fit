@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Dynamic brand colors are applied via ThemeProvider at runtime.
+   The Tailwind primary/secondary/accent tokens serve as defaults
+   ("Pensacola.Fit" branding). When a Gym's BrandingConfig is loaded,
+   the app overrides these at the component level via inline styles. */

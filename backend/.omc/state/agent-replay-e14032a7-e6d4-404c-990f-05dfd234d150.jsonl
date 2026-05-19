@@ -1,0 +1,8 @@
+{"t":0,"agent":"af871aa","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a617898","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a0062af","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a0062af","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":1103506}
+{"t":0,"agent":"a617898","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":1151121}
+{"t":0,"agent":"a6c37ac","agent_type":"Explore","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a6c37ac","agent_type":"Explore","event":"agent_stop","success":true,"duration_ms":137263}
+{"t":0,"agent":"adda5a7","agent_type":"unknown","event":"agent_stop","success":true}

@@ -1,0 +1,53 @@
+{
+  "agents": [
+    {
+      "agent_id": "a08cca5ff86b1b685",
+      "agent_type": "general-purpose",
+      "started_at": "2026-05-19T17:24:11.553Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-05-19T17:32:59.199Z",
+      "duration_ms": 527646
+    },
+    {
+      "agent_id": "a671fdcc8a9abaf53",
+      "agent_type": "oh-my-claudecode:executor",
+      "started_at": "2026-05-19T17:41:02.032Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-05-19T17:58:50.977Z",
+      "duration_ms": 1068945
+    },
+    {
+      "agent_id": "a040cf2d5562a8be2",
+      "agent_type": "oh-my-claudecode:executor",
+      "started_at": "2026-05-19T17:41:31.961Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-05-19T17:58:44.728Z",
+      "duration_ms": 1032767
+    },
+    {
+      "agent_id": "a4e513eca52cb4642",
+      "agent_type": "oh-my-claudecode:executor",
+      "started_at": "2026-05-19T17:42:17.111Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-05-19T18:15:08.008Z",
+      "duration_ms": 1970897
+    },
+    {
+      "agent_id": "a8dda73dd4e95572f",
+      "agent_type": "oh-my-claudecode:executor",
+      "started_at": "2026-05-19T17:43:09.130Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-05-19T18:06:34.124Z",
+      "duration_ms": 1404994
+    }
+  ],
+  "total_spawned": 5,
+  "total_completed": 5,
+  "total_failed": 0,
+  "last_updated": "2026-05-19T18:15:08.120Z"
+}

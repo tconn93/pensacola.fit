@@ -1,0 +1,448 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1779200023690,
+  "projectRoot": "/mnt/c/Users/tyler/projects/pensacola.fit",
+  "techStack": {
+    "languages": [],
+    "frameworks": [],
+    "packageManager": null,
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": "cd /mnt/c/Users/tyler/projects/pensacola.fit/backend && git stash && npm run build 2>&1 | tail -5; git stash pop 2>&1 | tail -1",
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "docs"
+    ],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "backend": {
+      "path": "backend",
+      "purpose": null,
+      "fileCount": 4,
+      "lastAccessed": 1779200023626,
+      "keyFiles": [
+        "Dockerfile",
+        "package-lock.json",
+        "package.json",
+        "tsconfig.json"
+      ]
+    },
+    "docs": {
+      "path": "docs",
+      "purpose": "Documentation",
+      "fileCount": 1,
+      "lastAccessed": 1779200023631,
+      "keyFiles": [
+        "openapi.yaml"
+      ]
+    },
+    "frontend-web": {
+      "path": "frontend-web",
+      "purpose": null,
+      "fileCount": 5,
+      "lastAccessed": 1779200023638,
+      "keyFiles": [
+        "next.config.mjs",
+        "package-lock.json",
+        "package.json",
+        "postcss.config.js",
+        "tailwind.config.ts"
+      ]
+    },
+    "mobile": {
+      "path": "mobile",
+      "purpose": null,
+      "fileCount": 7,
+      "lastAccessed": 1779200023651,
+      "keyFiles": [
+        "app.json",
+        "babel.config.js",
+        "metro.config.js",
+        "package-lock.json",
+        "package.json"
+      ]
+    },
+    "backend/node_modules": {
+      "path": "backend/node_modules",
+      "purpose": "Dependencies",
+      "fileCount": 0,
+      "lastAccessed": 1779200023660,
+      "keyFiles": []
+    },
+    "backend/src": {
+      "path": "backend/src",
+      "purpose": "Source code",
+      "fileCount": 2,
+      "lastAccessed": 1779200023664,
+      "keyFiles": [
+        "otel.ts",
+        "server.ts"
+      ]
+    },
+    "backend/tests": {
+      "path": "backend/tests",
+      "purpose": "Test files",
+      "fileCount": 4,
+      "lastAccessed": 1779200023668,
+      "keyFiles": [
+        "nutrition.spec.ts",
+        "saga.spec.ts",
+        "user.spec.ts"
+      ]
+    },
+    "frontend-web/node_modules": {
+      "path": "frontend-web/node_modules",
+      "purpose": "Dependencies",
+      "fileCount": 0,
+      "lastAccessed": 1779200023676,
+      "keyFiles": []
+    },
+    "frontend-web/src": {
+      "path": "frontend-web/src",
+      "purpose": "Source code",
+      "fileCount": 0,
+      "lastAccessed": 1779200023679,
+      "keyFiles": []
+    },
+    "mobile/app": {
+      "path": "mobile/app",
+      "purpose": "Application code",
+      "fileCount": 3,
+      "lastAccessed": 1779200023686,
+      "keyFiles": [
+        "_layout.tsx",
+        "globals.css",
+        "onboard.tsx"
+      ]
+    },
+    "mobile/src": {
+      "path": "mobile/src",
+      "purpose": "Source code",
+      "fileCount": 0,
+      "lastAccessed": 1779200023690,
+      "keyFiles": []
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "backend/src/server.ts",
+      "accessCount": 16,
+      "lastAccessed": 1779205276297,
+      "type": "file"
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "accessCount": 13,
+      "lastAccessed": 1779205342598,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/domain/types.ts",
+      "accessCount": 12,
+      "lastAccessed": 1779203117836,
+      "type": "file"
+    },
+    {
+      "path": "backend/package.json",
+      "accessCount": 6,
+      "lastAccessed": 1779205247022,
+      "type": "file"
+    },
+    {
+      "path": "PLAN.md",
+      "accessCount": 5,
+      "lastAccessed": 1779205253940,
+      "type": "file"
+    },
+    {
+      "path": "TODO.md",
+      "accessCount": 4,
+      "lastAccessed": 1779205799561,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/nutrition/domain/ports/NutritionPlanGeneratorPort.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779203886205,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/saga/infrastructure/handlers/GenerateWorkoutSagaHandler.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779204691124,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/saga/infrastructure/handlers/GenerateNutritionSagaHandler.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779204696326,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/src/lib/firebase.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779204917161,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/package.json",
+      "accessCount": 3,
+      "lastAccessed": 1779205248817,
+      "type": "file"
+    },
+    {
+      "path": "mobile/package.json",
+      "accessCount": 3,
+      "lastAccessed": 1779205250538,
+      "type": "file"
+    },
+    {
+      "path": "backend/tsconfig.json",
+      "accessCount": 3,
+      "lastAccessed": 1779205281752,
+      "type": "file"
+    },
+    {
+      "path": "MVP.md",
+      "accessCount": 2,
+      "lastAccessed": 1779201484331,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/003-ai-openai.md",
+      "accessCount": 2,
+      "lastAccessed": 1779201755697,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/workout/domain/ports/PlanGeneratorPort.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779202181017,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/infrastructure/ai-provider.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779203188236,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/workout/domain/entities/WorkoutPlan.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779203194558,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/src/app/dashboard/page.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1779203722295,
+      "type": "file"
+    },
+    {
+      "path": "mobile/app/(tabs)/_layout.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1779203863664,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/nutrition/infrastructure/adapters/AINutritionPlanGeneratorAdapter.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779203883919,
+      "type": "file"
+    },
+    {
+      "path": "mobile/app/(tabs)/index.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1779203946132,
+      "type": "file"
+    },
+    {
+      "path": "mobile/app/_layout.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1779204701989,
+      "type": "file"
+    },
+    {
+      "path": "docker-compose.yml",
+      "accessCount": 2,
+      "lastAccessed": 1779205240101,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/010-production-deploy.md",
+      "accessCount": 2,
+      "lastAccessed": 1779205243583,
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "accessCount": 1,
+      "lastAccessed": 1779201487395,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/README.md",
+      "accessCount": 1,
+      "lastAccessed": 1779201489077,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/001-db-postgres.md",
+      "accessCount": 1,
+      "lastAccessed": 1779201513614,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/002-hexagonal.md",
+      "accessCount": 1,
+      "lastAccessed": 1779201515659,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/008-frontend-nextjs.md",
+      "accessCount": 1,
+      "lastAccessed": 1779201519504,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/009-mobile-expo.md",
+      "accessCount": 1,
+      "lastAccessed": 1779201521496,
+      "type": "file"
+    },
+    {
+      "path": "backend/prisma/seed.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779201718283,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/workout/infrastructure/adapters/OpenAIPlanGeneratorAdapter.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779201741934,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/nutrition/infrastructure/adapters/OpenAINutritionPlanGeneratorAdapter.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779201744038,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/nutrition/domain/entities/MealPlan.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779201765294,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/infrastructure/prompts/workout-generation.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779202047739,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/infrastructure/prompts/meal-plan-generation.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779202077985,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/infrastructure/prompts/grocery-list-generation.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779202096703,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/infrastructure/prompts/morning-prep-guide.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779202120006,
+      "type": "file"
+    },
+    {
+      "path": "backend/src/modules/workout/infrastructure/adapters/AIPlanGeneratorAdapter.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779202265937,
+      "type": "file"
+    },
+    {
+      "path": "docs/adrs/011-vercel-ai-sdk.md",
+      "accessCount": 1,
+      "lastAccessed": 1779202537792,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/tailwind.config.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779202982072,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/src/app/layout.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779202986054,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/src/app/providers.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779202987959,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/src/lib/auth-context.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779202989973,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/src/lib/utils.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779202993828,
+      "type": "file"
+    },
+    {
+      "path": "frontend-web/src/lib/query-provider.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779203001650,
+      "type": "file"
+    },
+    {
+      "path": "mobile/app/(tabs)/nutrition.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779203043576,
+      "type": "file"
+    },
+    {
+      "path": "mobile/app/(auth)/login.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779203045345,
+      "type": "file"
+    },
+    {
+      "path": "mobile/app/(auth)/signup.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779203047103,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"grep -rn \\\"firebase\\\\|FCM\\\\|messaging\\\\|push\\\" /mnt/c/Users/tyler/projects/pensacola.fit/backend/Dockerfile* /mnt/c/Users/tyler/projects/pensacola.fit/frontend-web/Dockerfile* /mnt/c/Users...",
+  "error": "Exit code 2\n/mnt/c/Users/tyler/projects/pensacola.fit/frontend-web/vercel.json:10:    \"NEXT_PUBLIC_FIREBASE_API_KEY\": \"@firebase-api-key\",\n/mnt/c/Users/tyler/projects/pensacola.fit/frontend-web/vercel.json:11:    \"NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN\": \"@firebase-auth-domain\",\n/mnt/c/Users/tyler/projects/pensacola.fit/frontend-web/vercel.json:12:    \"NEXT_PUBLIC_FIREBASE_PROJECT_ID\": \"@firebase-project-id\"",
+  "timestamp": "2026-05-19T18:47:16.959Z",
+  "retry_count": 1
+}
